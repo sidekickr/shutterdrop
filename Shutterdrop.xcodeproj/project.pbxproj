@@ -111,8 +111,6 @@
 			);
 			buildRules = (
 			);
-			dependencies = (
-			);
 			fileSystemSynchronizedGroups = (
 				5D0D00000000000000000008 /* Shutterdrop */,
 			);
@@ -332,8 +330,8 @@
 				SDKROOT = iphoneos;
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
-				VALIDATE_PRODUCT = YES;
 				SWIFT_VERSION = 6.0;
+				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
@@ -437,24 +435,24 @@
 		5D0D0000000000000000001B /* Build configuration list for PBXProject "Shutterdrop" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				5D0D00000000000000000015 /* Debug */,
-				5D0D00000000000000000016 /* Release */,
+				5D0D00000000000000000015 /* Debug configuration for PBXProject "Shutterdrop" */,
+				5D0D00000000000000000016 /* Release configuration for PBXProject "Shutterdrop" */,
 			);
 			defaultConfigurationName = Release;
 		};
 		5D0D0000000000000000001C /* Build configuration list for PBXNativeTarget "Shutterdrop" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				5D0D00000000000000000017 /* Debug */,
-				5D0D00000000000000000018 /* Release */,
+				5D0D00000000000000000017 /* Debug configuration for PBXNativeTarget "Shutterdrop" */,
+				5D0D00000000000000000018 /* Release configuration for PBXNativeTarget "Shutterdrop" */,
 			);
 			defaultConfigurationName = Release;
 		};
 		5D0D0000000000000000001D /* Build configuration list for PBXNativeTarget "ShutterdropTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				5D0D00000000000000000019 /* Debug */,
-				5D0D0000000000000000001A /* Release */,
+				5D0D00000000000000000019 /* Debug configuration for PBXNativeTarget "ShutterdropTests" */,
+				5D0D0000000000000000001A /* Release configuration for PBXNativeTarget "ShutterdropTests" */,
 			);
 			defaultConfigurationName = Release;
 		};

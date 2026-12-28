@@ -17,7 +17,7 @@ import Testing
   /// The count's noun agrees with it, and the photos are said to be safe.
   @Test func waitingPhotosAreCounted() {
     #expect(words(.waiting(count: 1, folder: "Cards", problem: .folderUnavailable))
-            == "Can’t reach Cards. 1 photo safe in Shutterdrop’s own folder. Choose the folder again to move them.")
+            == "Can’t reach Cards. 1 photo safe in Shutterdrop’s own folder. Choose the folder again to finish saving.")
     #expect(words(.waiting(count: 3, folder: "Cards", problem: .copyFailed("It is full.")))
             == "3 photos not yet in Cards, but safe in Shutterdrop’s own folder. It is full.")
     #expect(words(.waiting(count: 2, folder: "Cards", problem: .folderBusy))

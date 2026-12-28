@@ -90,8 +90,8 @@ A photo is therefore always on disk somewhere the user can reach.
 - **A folder something else is using** is waited for, for 20 seconds. After one, the status
   line says it is still saving; after 20 the photo is left waiting like any other.
 - **No room for even the first file:** the photo is held in memory, the shutter is off, and
-  the status line says to keep the app open and try again. This is the one case where quitting the
-  app loses a photo.
+  the status line says to keep the app open and try again. This is the one case where
+  quitting the app loses a photo.
 - **With no folder chosen**, photos stay in Documents.
 - **Folders are remembered as bookmarks**, which follow a folder that is renamed or moved. A
   stale one is renewed. One that no longer resolves, whose access was revoked in Settings, or

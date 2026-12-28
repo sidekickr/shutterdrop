@@ -36,7 +36,7 @@ enum ScreenNotice: Equatable {
       AttributedString(localized: "No photo was taken. \(reason)",
                        comment: "The placeholder is a whole sentence saying why")
     case .waiting(let count, let folder, .folderUnavailable):
-      AttributedString(localized: "Can’t reach \(folder). ^[\(count) photo](inflect: true) safe in Shutterdrop’s own folder. Choose the folder again to move them.",
+      AttributedString(localized: "Can’t reach \(folder). ^[\(count) photo](inflect: true) safe in Shutterdrop’s own folder. Choose the folder again to finish saving.",
                        comment: "A folder's name and a number of photos")
     case .stillSaving(let folder):
       AttributedString(localized: "Still saving to \(folder). Until then photos are safe in Shutterdrop’s own folder.",
