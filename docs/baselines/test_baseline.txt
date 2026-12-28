@@ -43,7 +43,7 @@ passed   Shutterdrop / ShutterdropTests / DistanceTests / aReadingFromAfterThePh
 passed   Shutterdrop / ShutterdropTests / DistanceTests / aReadingFromAnotherMomentIsNotThePhotos()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / mostlyHolesIsNoDistance(hole:)
 passed   Shutterdrop / ShutterdropTests / DistanceTests / readingsAreKeptForAWhile()
-passed   Shutterdrop / ShutterdropTests / DistanceTests / theGapIsToTheNearestMap()
+passed   Shutterdrop / ShutterdropTests / DistanceTests / theGapIsToTheMapThatCounts()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / theMiddleIsRead()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / thePhotoGetsTheReadingNearestToIt()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / theReadoutIsInInches()

@@ -28,16 +28,25 @@ nonisolated struct DistanceReadings {
     readings.append((time, distance))
   }
 
-  /// How long after `time` the map nearest to it came, negative for before; nil without any.
-  func gap(at time: TimeInterval) -> TimeInterval? {
-    readings.map { $0.time - time }.min { abs($0) < abs($1) }
-  }
-
   /// What the map nearest to `time` said, of those near enough, or nil when none is.
   func distance(at time: TimeInterval) -> Distance? {
+    nearest(to: time, within: Self.nearEnough)?.distance
+  }
+
+  /// How long after `time` the map came that speaks for it, or the nearest one when none is
+  /// near enough. Negative for before; nil without any map.
+  func gap(at time: TimeInterval) -> TimeInterval? {
+    let map = nearest(to: time, within: Self.nearEnough)
+      ?? nearest(to: time, within: -.infinity ... .infinity)
+    return map.map { $0.time - time }
+  }
+
+  private static let nearEnough = -before...after
+
+  private func nearest(to time: TimeInterval, within gaps: ClosedRange<TimeInterval>)
+    -> (time: TimeInterval, distance: Distance?)? {
     readings
-      .filter { (-Self.before...Self.after).contains($0.time - time) }
-      .min { abs($0.time - time) < abs($1.time - time) }?
-      .distance
+      .filter { gaps.contains($0.time - time) }
+      .min { abs($0.time - time) < abs($1.time - time) }
   }
 }

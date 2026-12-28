@@ -110,13 +110,16 @@ import Testing
     #expect(readings.distance(at: 10.05) == Distance(meters: 0.2))
   }
 
-  /// Signed, so that the log tells a map before the photo from one after it.
-  @Test func theGapIsToTheNearestMap() throws {
+  /// Signed, so that the log tells a map before the photo from one after it. The map that
+  /// speaks for the photo comes before a nearer one that does not.
+  @Test func theGapIsToTheMapThatCounts() throws {
     var readings = DistanceReadings()
     #expect(readings.gap(at: 10) == nil)
     for time in [8.0, 10, 14] { readings.add(nil, at: time) }
     #expect(try #require(readings.gap(at: 11)) == -1)
     #expect(try #require(readings.gap(at: 13)) == 1)
+    readings.add(nil, at: 14.5)
+    #expect(abs(try #require(readings.gap(at: 14.3)) - -0.3) < 0.001)
   }
 
   @Test func readingsAreKeptForAWhile() {

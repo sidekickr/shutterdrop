@@ -58,8 +58,8 @@ will hold, with black bars where the shapes differ.
 The LiDAR camera streams depth whose middle is the picture's middle. Each depth map gives one
 reading, the median of a small square there, in metres.
 
-- **A photo gets what the depth map nearest its own timestamp said**, if that map came no more
-  than 0.35 s before it or 0.1 s after, when the camera may already have been lowered.
+- **A photo gets what the depth map nearest its own timestamp said**, of those no more than
+  0.35 s before it or 0.1 s after, when the camera may already have been lowered.
   On an iPhone 16 Pro that map was 0.13 to 0.17 s before the photo, as if depth paused for it,
   so the distance is the one from just before. The photo itself arrives about a second after
   the shutter, so the latest map by then could be of something else.
