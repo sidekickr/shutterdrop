@@ -42,6 +42,8 @@ final class FolderStore {
   /// is forgotten.
   @discardableResult
   func remember(_ url: URL, inPlaceOf lost: SaveFolder? = nil) throws -> SaveFolder {
+    // One forgotten since it was lost has no place to take over.
+    let lost = lost.flatMap { lost in folders.first { $0.id == lost.id } }
     let path = url.standardizedFileURL.path
     let known = folders.first { $0.path == path } ?? lost
     let folder = try SaveFolder(

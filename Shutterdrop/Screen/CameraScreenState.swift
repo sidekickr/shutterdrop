@@ -263,7 +263,7 @@ final class CameraScreenState {
     if let folder {
       await deliver(to: folder)
     } else {
-      latest = .saved(name: file.lastPathComponent, folder: nil)
+      tellSaved(file, in: nil)
     }
   }
 
@@ -280,16 +280,26 @@ final class CameraScreenState {
     if slowDeliveries[id] != nil { slowDeliveries[id] = nil }
 
     guard let known = folders.folders.first(where: { $0.id == folder.id }) else {
-      // Forgotten in the meantime. What did not reach it joins the app's own photos.
-      kept.releaseStrays(besides: folders.folders)
+      // Forgotten in the meantime. What did not reach it joins the app's own photos, unless a
+      // folder picked since has its photos wait in the same place.
+      if !folders.folders.contains(where: { $0.unsavedName == folder.unsavedName }) {
+        try? await saver.handOver(folder, to: nil)
+      }
       return
     }
     // Unless it was picked again in the meantime, which gave it something newer.
     if known == folder, let renewed = delivery.renewed { folders.update(renewed) }
     undelivered[folder.id] = delivery.waiting > 0 ? delivery : nil
     if let last = delivery.saved.last {
-      latest = .saved(name: last.lastPathComponent, folder: folders.label(for: folder))
+      tellSaved(last, in: known)
     }
+  }
+
+  /// A photo that arrives late does not hide what has gone wrong since: "Saved" would be read
+  /// as being about the photo that was not taken.
+  private func tellSaved(_ file: URL, in folder: SaveFolder?) {
+    guard !latest.isTrouble else { return }
+    latest = .saved(name: file.lastPathComponent, folder: folder.map(folders.label(for:)))
   }
 
   private func deliverAll() async {
@@ -300,6 +310,7 @@ final class CameraScreenState {
 
   /// Tries again with everything that has not been saved.
   func retry() async {
+    clearTrouble()
     let photos = unwritten
     unwritten = []
     for photo in photos {
@@ -346,7 +357,7 @@ final class CameraScreenState {
   func forget(_ folder: SaveFolder) async {
     folders.forget(folder)
     undelivered[folder.id] = nil
-    // What can't be moved now is found at the next start.
+    // What can't be moved now is found when the app next comes to the front.
     try? await saver.handOver(folder, to: nil)
   }
 

@@ -118,6 +118,23 @@ import Testing
     #expect(await saver.deliver(to: cards).saved.count == 1)
   }
 
+  /// Photos queued up for a busy folder wait for it together, not one after another.
+  @Test func aBusyFolderIsWaitedForOnce() async throws {
+    _ = try await keep("a", second: 1)
+    let hold = try await FolderHold(on: target)
+    defer { hold.letGo() }
+    let hasty = PhotoSaver(kept: kept, patience: .seconds(1))
+    let started = ContinuousClock.now
+    async let first = hasty.deliver(to: cards)
+    async let second = hasty.deliver(to: cards)
+    async let third = hasty.deliver(to: cards)
+    async let fourth = hasty.deliver(to: cards)
+    for delivery in await [first, second, third, fourth] {
+      #expect(delivery == Delivery(waiting: 1, problem: .folderBusy))
+    }
+    #expect(ContinuousClock.now - started < .seconds(2.5))
+  }
+
   /// Files moves a deleted folder to its trash, and a bookmark follows it there.
   @Test func aFolderInTheTrashIsNotUsed() async throws {
     _ = try await keep("a", second: 1)

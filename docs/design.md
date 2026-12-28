@@ -88,7 +88,8 @@ A photo is therefore always on disk somewhere the user can reach.
   for that folder and whenever the app comes back to the screen, always to the folder they
   were shot for, whichever is chosen now.
 - **A folder something else is using** is waited for, for 20 seconds. After one, the status
-  line says it is still saving; after 20 the photo is left waiting like any other.
+  line says it is still saving; after 20 the photos taken so far are left waiting like any
+  others. Folders are served one at a time, so a photo for another folder waits as long.
 - **No room for even the first file:** the photo is held in memory, the shutter is off, and
   the status line says to keep the app open and try again. This is the one case where
   quitting the app loses a photo.
@@ -100,7 +101,8 @@ A photo is therefore always on disk somewhere the user can reach.
 - **`Unsaved` can't be picked as a folder**, nor anything in it. A photo waiting there would
   pass for its own copy and be removed.
 - **Forgetting a folder** takes it off the menu and touches nothing in it. Photos still
-  waiting for it move to Documents, and any left behind are found at the next start.
+  waiting for it move to Documents, and any left behind are found when
+  the app next comes to the screen.
 - **Names** are the local time of the shutter press, `yyyyMMdd_HHmmss_SSS.jpg`. An existing
   file is never overwritten: the new one gets a suffix, `_2` and up.
 - **"Saved" means in the folder.** Uploading to iCloud is the system's, and may come later.

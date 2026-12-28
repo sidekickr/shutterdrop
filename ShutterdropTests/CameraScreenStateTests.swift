@@ -182,6 +182,25 @@ import Testing
     #expect(state.notice == waiting)
   }
 
+  /// An older photo arriving is not mistaken for the one that was not taken.
+  @Test func aLateSaveDoesNotHideAFailure() async throws {
+    let cards = try place.makeFolder("Cards")
+    try folders.remember(cards)
+    let state = await activeState()
+    let hold = try await FolderHold(on: cards)
+    state.takePhoto()
+    try await eventually("the wait is told") { state.notice == .stillSaving(folder: "Cards") }
+    camera.photo = .failure(CameraSessionError.noPixels)
+    state.takePhoto()
+    let notTaken = ScreenNotice.notTaken(reason: CameraSessionError.noPixels.localizedDescription)
+    try await eventually("the failure is told") { state.notice == notTaken }
+    hold.letGo()
+    try await eventually("the first is saved") { names(in: documents).isEmpty }
+    try await Task.sleep(for: .milliseconds(300))
+    #expect(names(in: cards).count == 1)
+    #expect(state.notice == notTaken)
+  }
+
   @Test func aSlowSaveSaysSo() async throws {
     let cards = try place.makeFolder("Cards")
     try folders.remember(cards)

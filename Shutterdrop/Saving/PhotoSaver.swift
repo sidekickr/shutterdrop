@@ -18,6 +18,8 @@ actor PhotoSaver {
   private let kept: KeptPhotos
   /// How long to wait for a folder something else is using.
   private let patience: Duration
+  /// When each folder that was busy was last given up on.
+  private var gaveUp: [SaveFolder.ID: ContinuousClock.Instant] = [:]
   private let log = Logger(category: "save")
 
   init(kept: KeptPhotos, patience: Duration = .seconds(20)) {
@@ -27,10 +29,17 @@ actor PhotoSaver {
 
   /// Sends `folder` every photo waiting for it, oldest first. One that fails does not stop
   /// the rest, but a folder that can't be reached, or is busy, does.
-  func deliver(to folder: SaveFolder) -> Delivery {
+  ///
+  /// `asked` is when this was asked for. Deliveries queue up behind one to a busy folder, and
+  /// those to the same folder don't each wait for it over again.
+  func deliver(to folder: SaveFolder, asked: ContinuousClock.Instant = .now) -> Delivery {
     let files = kept.waiting(for: folder)
     guard !files.isEmpty else { return Delivery() }
     var delivery = Delivery(waiting: files.count)
+    if let gaveUp = gaveUp[folder.id], asked < gaveUp {
+      delivery.problem = .folderBusy
+      return delivery
+    }
 
     var isStale = false
     guard let url = try? URL(resolvingBookmarkData: folder.bookmark, bookmarkDataIsStale: &isStale)
@@ -66,6 +75,7 @@ actor PhotoSaver {
         log.error("[save] copy failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
         let problem = Self.problem(for: error)
         delivery.problem = problem
+        if problem == .folderBusy { gaveUp[folder.id] = .now }
         if problem == .folderUnavailable || problem == .folderBusy { break }
       }
     }

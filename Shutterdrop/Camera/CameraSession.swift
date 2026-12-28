@@ -33,6 +33,9 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
   private var capturesInFlight: [Int64: PhotoCapture] = [:]
   private var observers: [any NSObjectProtocol] = []
   private var torchObservation: NSKeyValueObservation?
+  /// Whether the session was started again after an error and has yet to run. Only touched by
+  /// the observers, on the main queue.
+  private var isRestarting = false
   private let log = Logger(category: "camera")
 
   /// How long a photo may take before it is given up on. None should come near it: it is
@@ -129,6 +132,7 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
       center.addObserver(forName: AVCaptureSession.didStartRunningNotification,
                          object: session, queue: .main) { [weak self] _ in
         self?.log.notice("[running]")
+        self?.isRestarting = false
         MainActor.assumeIsolated { self?.onEvent?(.running) }
       },
       center.addObserver(forName: AVCaptureSession.wasInterruptedNotification,
@@ -158,8 +162,9 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
   }
 
   /// A session that hit an error has stopped. When the system's media services restarted
-  /// under it, starting again is all it needs; anything else is reported. A photo in flight
-  /// will never be delivered, so whoever is waiting for it is told.
+  /// under it, starting again is all it needs. The same error comes when they don't answer a
+  /// start at all, so it is tried once; a second in a row is reported, as is anything else. A
+  /// photo in flight will never be delivered, so whoever is waiting for it is told.
   private func recover(from error: AVError?) {
     log.error("[runtime] \(error?.localizedDescription ?? "unknown", privacy: .public)")
     sessionQueue.async {
@@ -167,7 +172,8 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
       self.capturesInFlight = [:]
       captures.forEach { $0.abandon() }
     }
-    if error?.code == .mediaServicesWereReset {
+    if error?.code == .mediaServicesWereReset, !isRestarting {
+      isRestarting = true
       startOnQueue()
     } else {
       report(.failed(error?.localizedDescription ?? CameraSessionError.stopped.localizedDescription))
@@ -175,7 +181,8 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
   }
 
   /// Starts the session on its own queue, because `startRunning` blocks. One that can't start
-  /// reports a runtime error, with the reason; one that starts interrupted reports nothing.
+  /// posts a runtime error, which `recover` answers; one that starts interrupted posts
+  /// nothing.
   private func startOnQueue() {
     sessionQueue.async {
       if !self.session.isRunning { self.session.startRunning() }

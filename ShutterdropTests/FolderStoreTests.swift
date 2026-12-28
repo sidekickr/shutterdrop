@@ -78,6 +78,17 @@ import Testing
     #expect(store.chosen?.id == plants.id, "the lost one was chosen, so what replaced it is")
   }
 
+  /// A folder picked in place of one forgotten in the meantime is a new one like any other.
+  @Test func aForgottenFolderIsNotReplaced() throws {
+    let store = FolderStore(defaults: defaults)
+    let lost = try store.remember(place.makeFolder("Cards"))
+    store.forget(lost)
+    let plants = try store.remember(place.makeFolder("Plants"), inPlaceOf: lost)
+    #expect(store.folders == [plants])
+    #expect(store.chosen == plants)
+    #expect(plants.id != lost.id)
+  }
+
   /// Two folders of one name are told apart on screen, and their photos wait apart.
   @Test func namesakesAreToldApart() throws {
     let store = FolderStore(defaults: defaults)

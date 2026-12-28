@@ -3,6 +3,7 @@
 
 passed   Shutterdrop / ShutterdropTests / CameraScreenStateTests / aCameraThatFailedCanBeStartedAgain()
 passed   Shutterdrop / ShutterdropTests / CameraScreenStateTests / aForgottenFoldersPhotosAreKept()
+passed   Shutterdrop / ShutterdropTests / CameraScreenStateTests / aLateSaveDoesNotHideAFailure()
 passed   Shutterdrop / ShutterdropTests / CameraScreenStateTests / aLostFolderIsToldAndPuttingItRightSavesThePhotos()
 passed   Shutterdrop / ShutterdropTests / CameraScreenStateTests / aLostFoldersPhotosGoToOneAlreadyKnown()
 passed   Shutterdrop / ShutterdropTests / CameraScreenStateTests / aNewFailureIsToldBeforeAnOldOne()
@@ -30,6 +31,7 @@ passed   Shutterdrop / ShutterdropTests / CameraSetupTests / thePreviewFollowsTh
 passed   Shutterdrop / ShutterdropTests / FolderStoreTests / aChoiceIsRemembered()
 passed   Shutterdrop / ShutterdropTests / FolderStoreTests / aFolderPickedIsChosenAndRemembered()
 passed   Shutterdrop / ShutterdropTests / FolderStoreTests / aFolderPickedTwiceIsOneFolder()
+passed   Shutterdrop / ShutterdropTests / FolderStoreTests / aForgottenFolderIsNotReplaced()
 passed   Shutterdrop / ShutterdropTests / FolderStoreTests / aLostFolderCanBecomeOneAlreadyKnown()
 passed   Shutterdrop / ShutterdropTests / FolderStoreTests / aLostFolderIsReplaced()
 passed   Shutterdrop / ShutterdropTests / FolderStoreTests / forgettingTheChosenFolderGoesBackToTheAppsOwn()
@@ -44,6 +46,7 @@ passed   Shutterdrop / ShutterdropTests / KeptPhotosTests / strayPhotosAreFound(
 passed   Shutterdrop / ShutterdropTests / KeptPhotosTests / whereUnsavedPhotosWaitIsKnown()
 passed   Shutterdrop / ShutterdropTests / KeptPhotosTests / withNoFolderItStaysInDocuments()
 passed   Shutterdrop / ShutterdropTests / PhotoSaverTests / aBusyFolderIsGivenUpOn()
+passed   Shutterdrop / ShutterdropTests / PhotoSaverTests / aBusyFolderIsWaitedForOnce()
 passed   Shutterdrop / ShutterdropTests / PhotoSaverTests / aFileAlreadyThereIsNotReplaced()
 passed   Shutterdrop / ShutterdropTests / PhotoSaverTests / aFolderInTheTrashIsNotUsed()
 passed   Shutterdrop / ShutterdropTests / PhotoSaverTests / aFolderThatIsGoneKeepsThePhotoWaiting()
@@ -64,4 +67,4 @@ passed   Shutterdrop / ShutterdropTests / UprightJPEGTests / theCamerasMetadataI
 passed   Shutterdrop / ShutterdropTests / UprightJPEGTests / thePixelsComeOutUpright(orientation:)
 passed   Shutterdrop / ShutterdropTests / UprightJPEGTests / wideColourBecomesSRGB()
 
-TOTAL 62 tests, 0 not passed
+TOTAL 65 tests, 0 not passed
