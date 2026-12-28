@@ -60,7 +60,7 @@ reading, the median of a small square there, in metres.
 
 - **A photo gets what the depth map nearest its own timestamp said**, of those no more than
   0.35 s before it or 0.1 s after, when the camera may already have been lowered.
-  Both devices take the photo about 0.14 s after the shutter press. On the iPhone the nearest
+  Both devices take the photo about 0.15 s after the shutter press. On the iPhone the nearest
   map is from the press itself, as if depth paused for the photo; on the iPad it is from one
   frame before the photo. The photo arrives up to a second later, so the latest map by then
   could be of something else.
@@ -72,8 +72,9 @@ reading, the median of a small square there, in metres.
   name it is in inches, to a tenth.
 - **Accuracy** is the scanner's own, and the app corrects nothing. A reading of 6.3 inches
   agreed with the size of a playing card in the same photo, which gives 6.0 to 6.3.
-- **In dim light** the iPhone still measures: with the lights off and a monitor on, all four
-  photos taken had a distance, at 1/30 s. The log has the time between each photo and its map.
+- **In dim light** the iPhone still measures: with the lights off, a monitor on and some light
+  from outside the room, all four photos taken had a distance, at 1/30 s. The log has the time
+  between each photo and its map.
 
 ### Which way is up
 
