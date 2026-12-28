@@ -1,7 +1,7 @@
 # Shutterdrop: design
 
-**Status:** proposed. Nothing is built yet. Lines marked *to check* are expectations, to be
-replaced by what a device shows.
+**Status:** built, and tried on the simulator, which has no camera. Lines marked *to check*
+are expectations, to be replaced by what a device shows.
 
 ## What it does
 
@@ -13,10 +13,13 @@ tools on a Mac, which decides several things below.
 
 - **Folder name.** Tapping it lists the remembered folders, to switch between them or add
   one. Two folders with the same name are told apart by their parent's.
-- **Status line.** The last save, or what went wrong and what to do about it.
+- **Status line.** The last save, or what went wrong, with a button when there is something
+  to do about it. Photos in trouble are told of before anything else, until they are saved.
 - **Shutter.** The on-screen button, either volume button, or Camera Control on an iPhone
-  that has it, through `onCameraCaptureEvent`. The hardware buttons are released whenever
-  the app can't take a photo, so they never go dead.
+  that has it, through `onCameraCaptureEvent`. The hardware buttons go back to the system
+  whenever the camera can't be used or the folder picker is open, so they never go dead. In
+  the short wait between two photos the app keeps them and ignores the press, which would
+  otherwise change the volume.
 - **No camera access** has its own screen, with the way to Settings.
 
 On the iPhone the interface stays portrait. On the iPad it turns with the device, with the
@@ -30,8 +33,10 @@ will hold, with black bars where the shapes differ.
 - **The largest photo size the format offers**, set on the output before the session starts
   and again on each capture's settings, where the default is the smallest. *To check:* 48 MP
   on an iPhone 16 Pro, 12 MP on an iPad Pro.
-- **Starting and stopping** happen on one serial queue. An interruption is shown with its
-  reason and disables the shutter.
+- **Quality before speed**, on the output and on each capture.
+- **Starting, stopping and taking photos** happen on one serial queue. An interruption is
+  shown with its reason and disables the shutter. The camera runs only while the app is on
+  screen; a photo being taken when the app leaves is given time to finish.
 - **Beside another app on the iPad**, the camera keeps running where the system says it can.
 
 ### Which way is up
@@ -41,15 +46,21 @@ will hold, with black bars where the shapes differ.
   say which way is up.
 - **The preview** follows the interface: its angle is worked out from the interface's
   orientation. The coordinator's own preview angle is not used, because it was measured to
-  ignore a locked interface, which turns the picture on screen.
+  ignore a locked interface, which turns the picture on screen. The angles assume a sensor
+  mounted as in the iPhones and iPads so far, whose picture is level with the device on its
+  side. iOS 27 has a method that asks the camera (`videoRotationAngleRelative`), to use once
+  the app no longer supports iOS 26.
 
 ### The JPEG
 
 The photo is captured uncompressed, turned, converted to sRGB and encoded once, at quality
-0.95. The capture metadata is kept, with the orientation tag set to 1.
+0.95. The capture metadata is kept, with the orientation tag set to 1. The time the photo was
+taken is in it to the millisecond (`DateTimeOriginal`, `SubSecTimeOriginal`).
 
 - **The pixels are turned** because a photo output only records its angle in the orientation
   tag. OpenCV applies that tag and Pillow ignores it, so one file would be read two ways up.
+  They are turned by the photo's own tag, which stays true if the output has turned the
+  pixels itself.
 - **sRGB** because the default is wide colour and the tools that read these files ignore
   colour profiles, which would shift the colours.
 - **JPEG** because those tools don't read HEIC.
@@ -66,13 +77,21 @@ The photo is captured uncompressed, turned, converted to sRGB and encoded once, 
 A photo is therefore always on disk somewhere the user can reach.
 
 - **A failed copy** leaves the photo in `Unsaved/<folder>` in the app's Documents. The status
-  line counts them and offers Retry. They are also retried at launch, always to the folder
-  they were shot for, whichever is chosen now.
+  line counts them and offers to try again. They are also tried again with the next photo
+  for that folder and whenever the app comes back to the screen, always to the folder they
+  were shot for, whichever is chosen now.
+- **No room for even the first file:** the photo is held in memory, the shutter is off, and
+  the status line says to make room and try again. This is the one case where quitting the
+  app loses a photo.
 - **With no folder chosen**, photos stay in Documents.
-- **Folders are remembered as bookmarks.** A stale one is renewed. One that no longer
-  resolves, or whose access was revoked in Settings, asks to be picked again.
+- **Folders are remembered as bookmarks**, which follow a folder that is renamed or moved. A
+  stale one is renewed. One that no longer resolves, whose access was revoked in Settings, or
+  that is in the Files trash, asks to be picked again; the folder picked takes over its
+  waiting photos.
+- **Forgetting a folder** takes it off the menu and touches nothing in it. Photos still
+  waiting for it move to Documents.
 - **Names** are the local time of the shutter press, `yyyyMMdd_HHmmss_SSS.jpg`. An existing
-  file is never overwritten: the new one gets a suffix.
+  file is never overwritten: the new one gets a suffix, `_2` and up.
 - **"Saved" means in the folder.** Uploading to iCloud is the system's, and may come later.
 
 ## The code
@@ -83,33 +102,38 @@ One Xcode project, no packages. Swift 6 language mode, iOS 26.0, iPhone and iPad
 | Folder | Type | Its job |
 |---|---|---|
 | `App` | `ShutterdropApp` | The app, and a plain window in its place under a test run |
+| | `BackgroundTime` | Time to finish a photo when the app leaves the screen |
 | | `Logger+Shutterdrop` | The app's log channels |
-| `Camera` | `CameraSession` | The capture session: setup, start and stop, interruptions, torch, capture |
-| | `CameraSessionError` | Why the camera could not be set up |
-| | `CameraPreview` | The preview layer in SwiftUI, and both angles |
-| | `PhotoCapture` | One shot, from request to pixels |
+| `Camera` | `PhotoCamera` | What the screen needs of a camera, so tests and the simulator can stand in |
+| | `CameraSession` | The device's: setup, start and stop, interruptions, torch, capture |
+| | `CameraEvent`, `CameraSessionError`, `CameraAccess` | What happens to it, why it fails, and the user's permission |
+| | `CameraPreview`, `CameraPreviewView` | The preview layer, and both angles |
+| | `PhotoCapture` | One shot, from request to JPEG |
+| | `ShotTime` | When it was taken: its name, and its time in the metadata |
 | | `UprightJPEG` | Turning, colour and encoding |
-| `Saving` | `PhotoName` | A file's name from its time |
-| | `SaveFolder` | One remembered folder: its bookmark and its label |
+| | `SimulatedCamera` | A test card in place of a camera, on the simulator only |
+| `Saving` | `SaveFolder` | One remembered folder: its bookmark and its names |
 | | `FolderStore` | The remembered folders, and which is chosen |
-| | `PhotoSaver` | Writing, copying, and retrying what failed |
+| | `KeptPhotos` | The app's own folder: writing there, and what is waiting |
+| | `PhotoSaver` | Copying what is waiting to its folder |
+| | `Delivery`, `SaveProblem` | What came of that |
 | `Screen` | `CameraScreen` | The screen and its two layouts |
-| | `CameraScreenState` | What the screen shows |
-| | `ShutterButton`, `FolderMenu`, `SaveStatus` | Its pieces |
+| | `CameraScreenState` | What the screen shows, and the path from shutter to folder |
+| | `ScreenNotice`, `NoticeLine` | What the status line says, and the line |
+| | `ShutterButton`, `FolderMenu`, `CameraMessage` | Its other pieces |
 | | `CameraDeniedScreen` | No camera access |
 
 **Tests** cover names and collisions, folders remembered and renewed, a failed copy keeping
-its photo, a retry going to the right folder, and the pixels of a JPEG turned at all four
-angles. `scripts/baseline.sh` runs them and writes a summary that is committed, in place of
-CI.
+its photo, a retry going to the right folder, the pixels of a JPEG turned at all four angles,
+and the screen's path from shutter to folder with a camera the test controls.
+`scripts/baseline.sh` runs them and writes a summary that is committed, in place of CI.
 
-## Order of work
+## What only a device can show
 
-1. **The camera, saving to Documents**, on both devices. By hand: photo sizes, which way is
-   up in every grip and straight down, the hardware buttons, and the iPad's rotation and
-   windows.
-2. **Folders**: picking, switching, failed copies and retry. By hand: an iCloud Drive folder
-   reaching the Mac, access revoked in Settings, and no network.
+- **The camera**, on an iPhone and an iPad: photo sizes, which way is up in every grip and
+  straight down, the hardware buttons, and the iPad's rotation and windows.
+- **Folders**: an iCloud Drive folder reaching the Mac, access revoked in Settings, and no
+  network.
 
 ## Left out
 

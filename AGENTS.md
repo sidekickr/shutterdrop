@@ -8,10 +8,13 @@ describes.
 
 ## How work runs
 
-- **The design is approved before code.** A new or restructured type, or a change in what
-  the app does, is shown to the owner first and waits for a yes.
-- **Work goes through a branch and a PR, and the owner merges.** An agent never merges and
-  never pushes to `main` without being asked.
+- **No approvals are needed.** The agent designs, builds, has the work reviewed, merges and
+  reports. The owner tests the result on real devices.
+- **Work goes through a branch and a PR**, reviewed by a fresh agent before it is merged.
+  Nothing is pushed straight to `main`.
+- **`./scripts/baseline.sh` passes before a merge.** It runs the tests and writes
+  `docs/baselines/test_baseline.txt`, which is committed. `--check` compares with the
+  committed one.
 - **A PR says what to check by hand**: only what its diff could break, and why, on an iPhone
   and an iPad.
 - **Commits add files by name**, and a PR leaves no compiler warnings.
