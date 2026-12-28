@@ -1,0 +1,29 @@
+Shutterdrop is a camera that saves every photo straight to a folder you choose in Files. There is no photo library to sort through, nothing to export and nothing to rename.
+
+STRAIGHT TO YOUR FOLDER
+Pick a folder once, in iCloud Drive or on your device, and every photo goes there. With a folder in iCloud Drive, your photos sync to your Mac too. Keep a folder for each project and switch between them from the camera.
+
+NAMED FOR YOU
+Each photo is named by the moment you pressed the shutter, down to the millisecond, so your files sort in the order you took them. A photo never replaces one that is already there.
+
+KNOW THE DISTANCE
+On an iPhone or iPad with a LiDAR Scanner, Shutterdrop shows how far away the middle of the picture is, in inches. When you take a photo, the distance goes into its name and its metadata.
+
+READY FOR YOUR OTHER TOOLS
+- 12-megapixel JPEG files that open anywhere
+- Always saved the right way up, with standard sRGB color
+- The time and camera settings kept in each photo's metadata
+
+EASY TO SHOOT WITH
+- Use the on-screen shutter, the volume buttons, or Camera Control on iPhones that have it
+- Turn on the flashlight when you need more light
+- See exactly what the photo will hold, with nothing cropped
+- Hold your iPad any way you like
+
+IF A FOLDER CAN'T BE REACHED
+Your photos wait in Shutterdrop's own folder, which you can open in Files. Shutterdrop tells you how many are waiting and tries again.
+
+PRIVATE
+No account, no ads and no tracking. Shutterdrop never asks for your location, and your photos go only where you send them.
+
+Shutterdrop is for photos that belong to a project rather than a photo library: parts and products, samples and inspections, reference shots, or pictures to train a model.

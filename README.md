@@ -8,7 +8,8 @@ metadata also hold the distance to the middle of the picture.
 It is for shooting photos that go into a project rather than a photo library: with a folder
 in iCloud Drive they sync to a Mac, ready for whatever reads them next.
 
-How it works and why is in [docs/design.md](docs/design.md).
+How it works and why is in [docs/design.md](docs/design.md). The App Store texts and
+screenshots are in [app_store](app_store/README.md).
 
 ## Requirements
 

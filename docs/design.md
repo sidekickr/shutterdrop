@@ -150,6 +150,7 @@ One Xcode project, no packages. Swift 6 language mode, iOS 26.0, iPhone and iPad
 | `App` | `ShutterdropApp` | The app, and a plain window in its place under a test run |
 | | `BackgroundTime` | Time to finish a photo when the app leaves the screen |
 | | `Logger+Shutterdrop` | The app's log channels |
+| | `PrivacyInfo.xcprivacy` | What the app tells the App Store: it collects nothing, and why it uses `UserDefaults` |
 | `Camera` | `PhotoCamera` | What the screen needs of a camera, so tests and the simulator can stand in |
 | | `CameraSession` | The device's: setup, start and stop, interruptions, torch, capture |
 | | `CameraEvent`, `CameraSessionError`, `CameraAccess` | What happens to it, why it fails, and the user's permission |
@@ -160,7 +161,7 @@ One Xcode project, no packages. Swift 6 language mode, iOS 26.0, iPhone and iPad
 | | `DistanceMeter` | The depth stream: a reading from each map |
 | | `Distance`, `DistanceReadings` | One reading, and which of the latest belongs to a photo |
 | | `UprightJPEG` | Turning, colour and encoding |
-| | `SimulatedCamera` | A test card in place of a camera, on the simulator only |
+| | `SimulatedCamera` | A test card, or a picture given at launch, in place of a camera, on the simulator only |
 | `Saving` | `SaveFolder` | One remembered folder: its bookmark and its names |
 | | `FolderStore` | The remembered folders, and which is chosen |
 | | `KeptPhotos` | The app's own folder: writing there, and what is waiting |
