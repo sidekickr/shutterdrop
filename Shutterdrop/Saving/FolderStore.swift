@@ -35,18 +35,22 @@ final class FolderStore {
     defaults.set(folder?.id.uuidString, forKey: Self.chosenKey)
   }
 
-  /// Remembers a folder just picked and chooses it. One already known, or picked in place of
-  /// `lost`, keeps its place and the photos waiting for it, and gets fresh access.
+  /// Remembers a folder just picked. One already known keeps its place and gets fresh access.
+  ///
+  /// A new one is chosen. One picked in place of `lost` takes over its place, its waiting
+  /// photos and whether it is chosen; if it was known already, the two become one and `lost`
+  /// is forgotten.
   @discardableResult
   func remember(_ url: URL, inPlaceOf lost: SaveFolder? = nil) throws -> SaveFolder {
     let path = url.standardizedFileURL.path
-    let known = lost ?? folders.first { $0.path == path }
+    let known = folders.first { $0.path == path } ?? lost
     let folder = try SaveFolder(
       picked: url, id: known?.id ?? UUID(),
       unsavedName: known?.unsavedName ?? unusedName(like: SaveFolder.displayName(of: url)))
     if known == nil { folders.append(folder) }
     update(folder)
-    choose(folder)
+    if lost == nil || lost?.id == chosenID { choose(folder) }
+    if let lost, lost.id != folder.id { forget(lost) }
     return folder
   }
 

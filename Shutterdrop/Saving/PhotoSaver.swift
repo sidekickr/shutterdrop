@@ -9,22 +9,24 @@ import os
 /// Copies waiting photos into the folders they were taken for.
 ///
 /// It works through one delivery at a time on a queue of its own, not Swift's shared
-/// threads, because a coordinated write waits, for as long as it takes, for whatever else
-/// has the folder open. A photo is removed from the app's own folder only once its copy is
+/// threads, because a coordinated write waits for whatever else has the folder open. A photo is removed from the app's own folder only once its copy is
 /// in place, so one is never only half saved.
 actor PhotoSaver {
   private let queue = DispatchSerialQueue(label: "PhotoSaver", qos: .userInitiated)
   nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
   private let kept: KeptPhotos
+  /// How long to wait for a folder something else is using.
+  private let patience: Duration
   private let log = Logger(category: "save")
 
-  init(kept: KeptPhotos) {
+  init(kept: KeptPhotos, patience: Duration = .seconds(20)) {
     self.kept = kept
+    self.patience = patience
   }
 
   /// Sends `folder` every photo waiting for it, oldest first. One that fails does not stop
-  /// the rest, but a folder that can't be reached does.
+  /// the rest, but a folder that can't be reached, or is busy, does.
   func deliver(to folder: SaveFolder) -> Delivery {
     let files = kept.waiting(for: folder)
     guard !files.isEmpty else { return Delivery() }
@@ -41,8 +43,8 @@ actor PhotoSaver {
     // access was refused. The write below tells the two apart.
     let isScoped = url.startAccessingSecurityScopedResource()
     defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
-    guard Self.isUsable(url) else {
-      log.error("[save] the folder is gone or in the trash")
+    guard Self.isUsable(url), !kept.isUnsavedPlace(url) else {
+      log.error("[save] the folder is gone, in the trash or among the unsaved photos")
       delivery.problem = .folderUnavailable
       return delivery
     }
@@ -64,7 +66,7 @@ actor PhotoSaver {
         log.error("[save] copy failed: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
         let problem = Self.problem(for: error)
         delivery.problem = problem
-        if problem == .folderUnavailable { break }
+        if problem == .folderUnavailable || problem == .folderBusy { break }
       }
     }
     if delivery.waiting == 0 { kept.removeDirectoryIfEmpty(for: folder) }
@@ -72,22 +74,24 @@ actor PhotoSaver {
     return delivery
   }
 
-  /// Gives up on reaching a folder that is being forgotten: its waiting photos join those
-  /// taken for no folder. Here so it never runs beside a delivery of the same photos.
-  func release(_ folder: SaveFolder) throws {
-    try kept.release(folder)
+  /// `KeptPhotos.handOver`, here so it never runs beside a delivery of the same photos.
+  func handOver(_ folder: SaveFolder, to other: SaveFolder?) throws {
+    try kept.handOver(folder, to: other)
   }
 
   /// Copies one photo into the folder under the first free name, and returns where it went.
   /// A file already there with the same contents is this photo: the app was stopped between
-  /// copying it and removing its own.
+  /// copying it and removing its own. The photo itself is never taken for its own copy.
   private func copy(_ file: URL, into folder: URL) throws -> URL {
     let wanted = folder.appending(path: file.lastPathComponent)
     var number = 1
     while true {
       let target = wanted.numbered(number)
       if FileManager.default.fileExists(atPath: target.path) {
-        if FileManager.default.contentsEqual(atPath: file.path, andPath: target.path) { return target }
+        if FileManager.default.contentsEqual(atPath: file.path, andPath: target.path),
+           try !Self.isSameFile(file, target) {
+          return target
+        }
         number += 1
         continue
       }
@@ -103,11 +107,28 @@ actor PhotoSaver {
   private func coordinatedCopy(_ file: URL, to target: URL) throws {
     var coordinationError: NSError?
     var copying: Result<Void, any Error>?
-    NSFileCoordinator().coordinate(writingItemAt: target, options: [], error: &coordinationError) { url in
+    // Unsafe only to the compiler: `cancel()` may be called from any thread.
+    nonisolated(unsafe) let coordinator = NSFileCoordinator()
+    // Gives up waiting for the folder. A copy already begun is let finish.
+    let impatience = Task.detached { [patience] in
+      try await Task.sleep(for: patience)
+      coordinator.cancel()
+    }
+    defer { impatience.cancel() }
+    coordinator.coordinate(writingItemAt: target, options: [], error: &coordinationError) { url in
       copying = Result { try FileManager.default.copyItem(at: file, to: url) }
     }
-    if let coordinationError { throw coordinationError }
-    try copying?.get()
+    if let copying { return try copying.get() }
+    throw coordinationError ?? CocoaError(.fileWriteUnknown)
+  }
+
+  private static func isSameFile(_ one: URL, _ other: URL) throws -> Bool {
+    let keys: Set<URLResourceKey> = [.fileResourceIdentifierKey]
+    guard let first = try one.resourceValues(forKeys: keys).fileResourceIdentifier,
+          let second = try other.resourceValues(forKeys: keys).fileResourceIdentifier else {
+      return false
+    }
+    return first.isEqual(second)
   }
 
   /// Whether photos can go there: a folder that exists and is not in the trash. Files keeps
@@ -121,10 +142,11 @@ actor PhotoSaver {
   }
 
   /// A refusal, or a folder gone from under the copy, is put right by picking the folder
-  /// again; anything else by trying again.
+  /// again; anything else by trying again. A cancelled write is one that waited too long.
   static func problem(for error: any Error) -> SaveProblem {
     switch (error as? CocoaError)?.code {
     case .fileWriteNoPermission, .fileReadNoPermission, .fileNoSuchFile: .folderUnavailable
+    case .userCancelled: .folderBusy
     default: .copyFailed(error.localizedDescription)
     }
   }

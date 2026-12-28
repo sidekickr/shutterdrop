@@ -4,9 +4,9 @@
 //
 
 import AVFoundation
-import Foundation
 import Observation
 import os
+import UIKit
 
 /// The screen's state, and what the screen can do: start and stop the camera, take a photo
 /// and see it into its folder.
@@ -19,6 +19,8 @@ final class CameraScreenState {
   private(set) var isShutterClosed = false
   private(set) var isTorchOn = false
   private(set) var hasTorch = false
+  /// What the camera sees, once there is one.
+  private(set) var preview: UIView?
   var isPickingFolder = false
 
   let folders: FolderStore
@@ -27,17 +29,19 @@ final class CameraScreenState {
   private var latest: ScreenNotice = .nothing
   private var undelivered: [SaveFolder.ID: Delivery] = [:]
   private var unwritten: [UnwrittenPhoto] = []
+  /// The folders of the deliveries that have taken longer than a moment, by delivery.
+  private var slowDeliveries: [UUID: SaveFolder] = [:]
   /// The folder the next one picked stands in for.
-  private var lostFolder: SaveFolder?
+  @ObservationIgnored private var lostFolder: SaveFolder?
 
-  /// The camera once it is set up, for the preview to be made from.
-  private(set) var device: (any PhotoCamera)?
+  @ObservationIgnored private var device: (any PhotoCamera)?
   @ObservationIgnored private let makeCamera: () throws -> any PhotoCamera
   @ObservationIgnored private let access: CameraAccess
   @ObservationIgnored private let kept: KeptPhotos
   @ObservationIgnored private let saver: PhotoSaver
   @ObservationIgnored private var isActive = false
   @ObservationIgnored private let log = Logger(category: "save")
+  @ObservationIgnored private let folderLog = Logger(category: "folders")
 
   init(folders: FolderStore, kept: KeptPhotos, access: CameraAccess,
        makeCamera: @escaping () throws -> any PhotoCamera) {
@@ -78,10 +82,16 @@ final class CameraScreenState {
     camera == .running && unwritten.isEmpty && !isPickingFolder
   }
 
-  /// What the status line tells: photos in trouble first, for as long as they are.
+  /// What the status line tells. Photos only in memory come first. Then what has just gone
+  /// wrong, until the next thing is tried, so that photos waiting don't hide it; then those
+  /// photos, for as long as they wait.
   var notice: ScreenNotice {
     if let last = unwritten.last {
       return .notWritten(count: unwritten.count, reason: last.reason)
+    }
+    if latest.isTrouble { return latest }
+    if let folder = slowDeliveries.values.first {
+      return .stillSaving(folder: folders.label(for: folder))
     }
     if let (folder, delivery) = firstUndelivered, let problem = delivery.problem {
       return .waiting(count: delivery.waiting, folder: folders.label(for: folder), problem: problem)
@@ -105,6 +115,7 @@ final class CameraScreenState {
   func activate() async {
     guard !isActive else { return }
     isActive = true
+    kept.releaseStrays(besides: folders.folders)
     async let delivered: Void = deliverAll()
     await startCamera()
     await delivered
@@ -138,7 +149,10 @@ final class CameraScreenState {
     do {
       let device = try self.device ?? makeCamera()
       device.onEvent = { [weak self] in self?.cameraDid($0) }
-      if self.device == nil { self.device = device }
+      if self.device == nil {
+        preview = device.makePreview()
+        self.device = device
+      }
       hasTorch = device.hasTorch
       device.start()
     } catch {
@@ -161,6 +175,8 @@ final class CameraScreenState {
     case .failed(let reason):
       camera = .failed(reason)
       putOutTorch()
+    case .torch(let isOn):
+      if isTorchOn != isOn { isTorchOn = isOn }
     }
   }
 
@@ -171,6 +187,7 @@ final class CameraScreenState {
 
   func toggleTorch() {
     guard let device else { return }
+    clearTrouble()
     do {
       try device.setTorch(on: !isTorchOn)
       isTorchOn.toggle()
@@ -192,6 +209,7 @@ final class CameraScreenState {
   /// Takes a photo for the folder chosen now, whatever is chosen by the time it is ready.
   func takePhoto() {
     guard canTakePhoto, let device else { return }
+    clearTrouble()
     isTakingPhoto = true
     let time = ShotTime.now
     let folder = folders.chosen
@@ -207,6 +225,11 @@ final class CameraScreenState {
         }
       }
     }
+  }
+
+  /// Something new is being tried, so what last went wrong has been told for long enough.
+  private func clearTrouble() {
+    if latest.isTrouble { latest = .nothing }
   }
 
   private func finishTaking() {
@@ -245,8 +268,24 @@ final class CameraScreenState {
   }
 
   private func deliver(to folder: SaveFolder) async {
+    let id = UUID()
+    let slowness = Task {
+      try await Task.sleep(for: .seconds(1))
+      // The delivery may have ended between the sleep's end and now.
+      try Task.checkCancellation()
+      slowDeliveries[id] = folder
+    }
     let delivery = await saver.deliver(to: folder)
-    if let renewed = delivery.renewed { folders.update(renewed) }
+    slowness.cancel()
+    if slowDeliveries[id] != nil { slowDeliveries[id] = nil }
+
+    guard let known = folders.folders.first(where: { $0.id == folder.id }) else {
+      // Forgotten in the meantime. What did not reach it joins the app's own photos.
+      kept.releaseStrays(besides: folders.folders)
+      return
+    }
+    // Unless it was picked again in the meantime, which gave it something newer.
+    if known == folder, let renewed = delivery.renewed { folders.update(renewed) }
     undelivered[folder.id] = delivery.waiting > 0 ? delivery : nil
     if let last = delivery.saved.last {
       latest = .saved(name: last.lastPathComponent, folder: folders.label(for: folder))
@@ -272,24 +311,34 @@ final class CameraScreenState {
   // MARK: - Folders
 
   func addFolder() {
+    clearTrouble()
     lostFolder = nil
     isPickingFolder = true
   }
 
-  /// Asks for the folder in trouble to be picked again, which gives back access to it.
-  func pickLostFolderAgain() {
-    lostFolder = firstUndelivered?.0
+  /// Asks for the folder in trouble to be picked again, which gives back access to it; or,
+  /// when the one just picked was refused, for another in its stead.
+  func pickFolderAgain() {
+    if !latest.isTrouble { lostFolder = firstUndelivered?.0 }
     isPickingFolder = true
   }
 
   func folderPicked(_ result: Result<URL, any Error>) async {
-    let lost = lostFolder
-    lostFolder = nil
+    clearTrouble()
     do {
-      let folder = try folders.remember(result.get(), inPlaceOf: lost)
+      let url = try result.get()
+      if kept.isUnsavedPlace(url) { throw HoldsUnsavedPhotos() }
+      let lost = lostFolder
+      let folder = try folders.remember(url, inPlaceOf: lost)
+      lostFolder = nil
+      if let lost, lost.id != folder.id {
+        // It was remembered already, and now stands for both.
+        undelivered[lost.id] = nil
+        try? await saver.handOver(lost, to: folder)
+      }
       await deliver(to: folder)
     } catch {
-      log.error("[folders] not remembered: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
+      folderLog.error("[folders] not remembered: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
       latest = .folderNotAdded(reason: error.localizedDescription)
     }
   }
@@ -297,7 +346,8 @@ final class CameraScreenState {
   func forget(_ folder: SaveFolder) async {
     folders.forget(folder)
     undelivered[folder.id] = nil
-    try? await saver.release(folder)
+    // What can't be moved now is found at the next start.
+    try? await saver.handOver(folder, to: nil)
   }
 
   // MARK: - Words

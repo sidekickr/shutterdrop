@@ -65,8 +65,8 @@ struct CameraScreen: View {
 
   private var preview: some View {
     ZStack {
-      if let device = state.device {
-        CameraPreview(camera: device)
+      if let view = state.preview {
+        CameraPreview(view: view)
           .opacity(state.isShutterClosed ? 0 : 1)
           .accessibilityLabel(Text("Camera preview", comment: "The live picture"))
       }
@@ -83,7 +83,7 @@ struct CameraScreen: View {
       NoticeLine(notice: state.notice) { remedy in
         switch remedy {
         case .tryAgain: Task { await state.retry() }
-        case .chooseFolderAgain: state.pickLostFolderAgain()
+        case .chooseFolder: state.pickFolderAgain()
         }
       }
       .frame(minHeight: 36, alignment: .top)

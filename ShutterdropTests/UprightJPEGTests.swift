@@ -2,7 +2,8 @@
 //  UprightJPEGTests.swift
 //  ShutterdropTests
 //
-//  Pins that a photo's pixels are turned, whatever way up the camera gave them, that its colours\n//  are sRGB, and that its metadata says so.
+//  Pins that a photo's pixels are turned, whatever way up the camera gave them, that its colours
+//  are sRGB, and that its metadata says so.
 //
 
 import CoreImage
@@ -18,24 +19,39 @@ import Testing
 
   /// An upright scene, 60 wide and 40 high, red at the top left, green at the top right, blue
   /// at the bottom left and white at the bottom right, as a sensor sees it when the picture
-  /// needs `orientation` to be upright.
+  /// needs `orientation` to be upright. Each pixel is worked out from the Exif definition of
+  /// the tag, which says which side of the scene the file's first row and column are.
   private func pixels(needing orientation: CGImagePropertyOrientation) throws -> CVPixelBuffer {
-    let quarters: [(CIColor, CGRect)] = [
-      (.red, CGRect(x: 0, y: 20, width: 30, height: 20)),
-      (.green, CGRect(x: 30, y: 20, width: 30, height: 20)),
-      (.blue, CGRect(x: 0, y: 0, width: 30, height: 20)),
-      (.white, CGRect(x: 30, y: 0, width: 30, height: 20)),
-    ]
-    let scene = quarters.reduce(CIImage.empty()) { image, quarter in
-      CIImage(color: quarter.0).cropped(to: quarter.1).composited(over: image)
+    let isOnItsSide = orientation == .right || orientation == .left
+    let width = isOnItsSide ? 40 : 60, height = isOnItsSide ? 60 : 40
+    var buffer: CVPixelBuffer?
+    CVPixelBufferCreate(nil, width, height, kCVPixelFormatType_32BGRA,
+                        [kCVPixelBufferIOSurfacePropertiesKey: [:]] as CFDictionary, &buffer)
+    let pixels = try #require(buffer)
+    CVBufferSetAttachment(pixels, kCVImageBufferCGColorSpaceKey,
+                          try #require(CGColorSpace(name: CGColorSpace.sRGB)), .shouldPropagate)
+    CVPixelBufferLockBaseAddress(pixels, [])
+    defer { CVPixelBufferUnlockBaseAddress(pixels, []) }
+    let bytes = try #require(CVPixelBufferGetBaseAddress(pixels)).assumingMemoryBound(to: UInt8.self)
+    for row in 0..<height {
+      for column in 0..<width {
+        let (x, y): (Int, Int) = switch orientation {
+        case .right: (59 - row, column)          // first row: the right side; first column: the top
+        case .down: (59 - column, 39 - row)      // first row: the bottom; first column: the right side
+        case .left: (row, 39 - column)           // first row: the left side; first column: the bottom
+        default: (column, row)
+        }
+        let blueGreenRed: [UInt8] = switch (x < 30, y < 20) {
+        case (true, true): [0, 0, 255]
+        case (false, true): [0, 255, 0]
+        case (true, false): [255, 0, 0]
+        case (false, false): [255, 255, 255]
+        }
+        let pixel = bytes + row * CVPixelBufferGetBytesPerRow(pixels) + column * 4
+        for (channel, value) in (blueGreenRed + [255]).enumerated() { pixel[channel] = value }
+      }
     }
-    let undoing: CGImagePropertyOrientation = switch orientation {
-    case .right: .left
-    case .left: .right
-    default: orientation
-    }
-    let seen = scene.oriented(undoing)
-    return try buffer(of: seen, colorSpace: CGColorSpace.sRGB)
+    return pixels
   }
 
   private func buffer(of image: CIImage, colorSpace name: CFString) throws -> CVPixelBuffer {

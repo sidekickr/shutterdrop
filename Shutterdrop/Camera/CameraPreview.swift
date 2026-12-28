@@ -5,11 +5,12 @@
 
 import SwiftUI
 
-/// What a camera sees, in SwiftUI.
+/// A camera's preview, in SwiftUI. The view is made before the camera starts, not here,
+/// because giving a session a preview while it starts makes it set itself up twice.
 struct CameraPreview: UIViewRepresentable {
-  let camera: any PhotoCamera
+  let view: UIView
 
-  func makeUIView(context: Context) -> UIView { camera.makePreview() }
+  func makeUIView(context: Context) -> UIView { view }
   func updateUIView(_ view: UIView, context: Context) {}
 
   /// The space offered, whatever size the view would like to be: a view with a size of its

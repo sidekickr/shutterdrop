@@ -49,7 +49,7 @@ xcodebuild test -project "$PROJECT_DIR/Shutterdrop.xcodeproj" -scheme Shutterdro
   -resultBundlePath "$BUNDLE" -quiet > "$LOG" 2>&1
 STATUS=$?
 set -e
-grep -E '(error:|✘)' "$LOG" | sort -u | head -40 || true
+grep -E 'error:' "$LOG" | sort -u | head -40 || true
 
 # A run that built nothing or crashed still leaves a bundle. It must not become the baseline.
 if ! python3 - "$BUNDLE" "$DEVICE" > "$SUMMARY.tmp" <<'PY'
@@ -92,7 +92,7 @@ then
   exit 1
 fi
 mv "$SUMMARY.tmp" "$SUMMARY"
-grep '^TOTAL' "$SUMMARY"
+grep -vE '^(#|passed|$)' "$SUMMARY"
 
 # Only for the files this run compiled, so not part of the summary.
 WARNINGS="$(grep -hE '^[^:]+:[0-9]+:[0-9]+: warning: ' "$LOG" | sort -u || true)"

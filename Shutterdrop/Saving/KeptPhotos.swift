@@ -5,6 +5,14 @@
 
 import Foundation
 
+/// Why a folder picked can't be saved to: it is where photos wait to reach their folder.
+nonisolated struct HoldsUnsavedPhotos: LocalizedError {
+  var errorDescription: String? {
+    String(localized: "Shutterdrop keeps photos there until they reach their folder.",
+           comment: "Why a folder that was picked is refused; follows a sentence saying it can't be used")
+  }
+}
+
 /// The photos in the app's own Documents folder, which Files shows: where every photo is
 /// written first, and where it stays until it has reached the folder it was taken for.
 ///
@@ -14,47 +22,102 @@ nonisolated struct KeptPhotos: Sendable {
   static let unsavedFolderName = "Unsaved"
 
   let documents: URL
+  /// Held while a photo is written and while folders are cleared away or emptied, so a
+  /// folder is never removed between being made and being written to.
+  private let lock = NSLock()
+
+  init(documents: URL) {
+    self.documents = documents
+  }
+
+  private var unsaved: URL { documents.appending(path: Self.unsavedFolderName) }
 
   /// Writes a photo, whole or not at all, without replacing another.
   @concurrent
   func keep(_ jpeg: Data, at time: ShotTime, for folder: SaveFolder?) async throws -> URL {
-    let directory = folder.map(self.directory(for:)) ?? documents
-    try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-    let file = Self.free(directory.appending(path: time.fileName))
-    try jpeg.write(to: file, options: .atomic)
-    return file
+    try lock.withLock {
+      let directory = folder.map(self.directory(for:)) ?? documents
+      try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+      let file = Self.free(directory.appending(path: time.fileName))
+      try jpeg.write(to: file, options: .atomic)
+      return file
+    }
   }
 
   /// The photos that have yet to reach `folder`, oldest first.
   func waiting(for folder: SaveFolder) -> [URL] {
-    let files = try? FileManager.default.contentsOfDirectory(
-      at: directory(for: folder), includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
-    return (files ?? [])
-      .filter { $0.pathExtension.lowercased() == "jpg" }
-      .sorted { $0.lastPathComponent < $1.lastPathComponent }
+    Self.photos(in: directory(for: folder))
   }
 
-  /// Moves the photos waiting for a folder that is being forgotten in with those that were
-  /// taken for none.
-  func release(_ folder: SaveFolder) throws {
-    for file in waiting(for: folder) {
-      let target = Self.free(documents.appending(path: file.lastPathComponent))
-      try FileManager.default.moveItem(at: file, to: target)
+  /// Moves the photos waiting for `folder` in with those waiting for `other`, or with those
+  /// that were taken for no folder.
+  func handOver(_ folder: SaveFolder, to other: SaveFolder?) throws {
+    try lock.withLock {
+      try move(from: directory(for: folder), to: other.map(directory(for:)) ?? documents)
     }
-    removeDirectoryIfEmpty(for: folder)
+  }
+
+  /// Moves photos waiting for a folder that is no longer remembered in with those that were
+  /// taken for none: nothing else would ever mention them. One that can't be moved is left
+  /// for the next time.
+  func releaseStrays(besides folders: [SaveFolder]) {
+    lock.withLock {
+      let known = Set(folders.map(\.unsavedName))
+      let directories = (try? FileManager.default.contentsOfDirectory(
+        at: unsaved, includingPropertiesForKeys: nil)) ?? []
+      for directory in directories where !known.contains(directory.lastPathComponent) {
+        try? move(from: directory, to: documents)
+      }
+    }
   }
 
   /// Clears away the folder's empty place under `Unsaved`, and `Unsaved` with the last of
-  /// them, so an `Unsaved` folder in Files always means something is in it. `rmdir` refuses
-  /// a folder that has anything in it, whatever arrived in the meantime.
+  /// them, so an `Unsaved` folder in Files always means something is in it.
   func removeDirectoryIfEmpty(for folder: SaveFolder) {
-    let directory = directory(for: folder)
-    rmdir(directory.path)
-    rmdir(directory.deletingLastPathComponent().path)
+    lock.withLock { removeIfEmpty(directory(for: folder)) }
+  }
+
+  /// Whether a folder is `Unsaved` or in it. Such a folder can't be saved to: a photo waiting
+  /// there would be its own copy, and be removed as already delivered.
+  func isUnsavedPlace(_ url: URL) -> Bool {
+    var relationship = FileManager.URLRelationship.other
+    do {
+      try FileManager.default.getRelationship(&relationship, ofDirectoryAt: unsaved, toItemAt: url)
+    } catch {
+      // One of the two is not there, so neither is in the other.
+      return false
+    }
+    return relationship != .other
   }
 
   private func directory(for folder: SaveFolder) -> URL {
-    documents.appending(path: Self.unsavedFolderName).appending(path: folder.unsavedName)
+    unsaved.appending(path: folder.unsavedName)
+  }
+
+  private func move(from source: URL, to target: URL) throws {
+    let files = Self.photos(in: source)
+    if !files.isEmpty {
+      try FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
+    }
+    for file in files {
+      try FileManager.default.moveItem(
+        at: file, to: Self.free(target.appending(path: file.lastPathComponent)))
+    }
+    removeIfEmpty(source)
+  }
+
+  /// `rmdir` refuses a folder that has anything in it.
+  private func removeIfEmpty(_ directory: URL) {
+    rmdir(directory.path)
+    rmdir(unsaved.path)
+  }
+
+  private static func photos(in directory: URL) -> [URL] {
+    let files = try? FileManager.default.contentsOfDirectory(
+      at: directory, includingPropertiesForKeys: nil, options: .skipsHiddenFiles)
+    return (files ?? [])
+      .filter { $0.pathExtension.lowercased() == "jpg" }
+      .sorted { $0.lastPathComponent < $1.lastPathComponent }
   }
 
   private static func free(_ file: URL) -> URL {

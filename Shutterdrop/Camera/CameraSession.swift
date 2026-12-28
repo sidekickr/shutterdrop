@@ -11,9 +11,9 @@ import UIKit
 /// photo output set to the largest photo the camera offers.
 ///
 /// **Concurrency, by confinement.** The session is configured before the initializer
-/// returns and is started, stopped and asked for photos only on `sessionQueue`, which also
-/// owns `capturesInFlight`. The capture angle is written on the main queue and read on
-/// `sessionQueue`, and is behind a lock. `onEvent` is main actor. The observers' tokens are
+/// returns, given its preview before it is first started, and then started, stopped and
+/// asked for photos only on `sessionQueue`, which also owns `capturesInFlight`. The capture angle is written on the main queue and read on
+/// `sessionQueue`, and is behind a lock. `onEvent` is main actor. The observers are
 /// written once, in the initializer. That is what `@unchecked Sendable` asserts:
 /// `AVCaptureSession` is not `Sendable`, and a closure sent to `sessionQueue` needs the
 /// class to be.
@@ -32,7 +32,12 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
   /// and not of the next. Only touched on `sessionQueue`.
   private var capturesInFlight: [Int64: PhotoCapture] = [:]
   private var observers: [any NSObjectProtocol] = []
+  private var torchObservation: NSKeyValueObservation?
   private let log = Logger(category: "camera")
+
+  /// How long a photo may take before it is given up on. None should come near it: it is
+  /// there so that a photo the system never answers for does not leave the shutter dead.
+  private static let captureLimit = DispatchTimeInterval.seconds(30)
 
   /// How far the camera's picture is from level, in degrees clockwise. 90 until the
   /// rotation coordinator speaks: the device held portrait.
@@ -121,6 +126,11 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
   private func observeSession() {
     let center = NotificationCenter.default
     observers = [
+      center.addObserver(forName: AVCaptureSession.didStartRunningNotification,
+                         object: session, queue: .main) { [weak self] _ in
+        self?.log.notice("[running]")
+        MainActor.assumeIsolated { self?.onEvent?(.running) }
+      },
       center.addObserver(forName: AVCaptureSession.wasInterruptedNotification,
                          object: session, queue: .main) { [weak self] notification in
         let reason = (notification.userInfo?[AVCaptureSessionInterruptionReasonKey] as? Int)
@@ -130,8 +140,10 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
       },
       center.addObserver(forName: AVCaptureSession.interruptionEndedNotification,
                          object: session, queue: .main) { [weak self] _ in
+        // Not yet running, most likely: a session that comes back ends its interruption
+        // first and says it is running after.
         self?.log.notice("[interrupted] ended")
-        self?.reportState()
+        self?.reportIfRunning()
       },
       center.addObserver(forName: AVCaptureSession.runtimeErrorNotification,
                          object: session, queue: .main) { [weak self] notification in
@@ -139,6 +151,10 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
         self?.recover(from: error)
       },
     ]
+    torchObservation = device.observe(\.isTorchActive, options: [.new]) { [weak self] _, change in
+      guard let isOn = change.newValue else { return }
+      self?.report(.torch(isOn: isOn))
+    }
   }
 
   /// A session that hit an error has stopped. When the system's media services restarted
@@ -158,28 +174,24 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
     }
   }
 
+  /// Starts the session on its own queue, because `startRunning` blocks. One that can't start
+  /// reports a runtime error, with the reason; one that starts interrupted reports nothing.
   private func startOnQueue() {
     sessionQueue.async {
       if !self.session.isRunning { self.session.startRunning() }
+      if self.session.isInterrupted { self.report(.interrupted(nil)) }
     }
-    reportState()
+    reportIfRunning()
   }
 
   private func report(_ event: CameraEvent) {
     Task { @MainActor in self.onEvent?(event) }
   }
 
-  /// Reports whether the session is running, read on its own queue. An interrupted session
-  /// is left to its notification, which carries the reason.
-  private func reportState() {
+  /// Says so when the session is running already, which no notification will.
+  private func reportIfRunning() {
     sessionQueue.async {
-      if self.session.isInterrupted {
-        self.report(.interrupted(nil))
-      } else if self.session.isRunning {
-        self.report(.running)
-      } else {
-        self.report(.failed(CameraSessionError.notRunning.localizedDescription))
-      }
+      if self.session.isRunning, !self.session.isInterrupted { self.report(.running) }
     }
   }
 
@@ -223,6 +235,11 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
       }
     }
     capturesInFlight[id] = capture
+    sessionQueue.asyncAfter(deadline: .now() + Self.captureLimit) { [weak capture] in
+      capture?.abandon()
+    }
+    let size = settings.maxPhotoDimensions
+    log.notice("[capture] asked for \(size.width, privacy: .public)x\(size.height, privacy: .public)")
     photoOutput.capturePhoto(with: settings, delegate: capture)
   }
 }
@@ -234,7 +251,6 @@ extension CameraSession: PhotoCamera {
     device.hasTorch && device.isTorchModeSupported(.on)
   }
 
-  /// Starts the session on its own queue, because `startRunning` blocks.
   @MainActor func start() {
     startOnQueue()
   }

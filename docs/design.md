@@ -14,7 +14,8 @@ tools on a Mac, which decides several things below.
 - **Folder name.** Tapping it lists the remembered folders, to switch between them or add
   one. Two folders with the same name are told apart by their parent's.
 - **Status line.** The last save, or what went wrong, with a button when there is something
-  to do about it. Photos in trouble are told of before anything else, until they are saved.
+  to do about it. What has just gone wrong is told until the next thing is tried; photos
+  still waiting for their folder are told of for as long as they wait.
 - **Shutter.** The on-screen button, either volume button, or Camera Control on an iPhone
   that has it, through `onCameraCaptureEvent`. The hardware buttons go back to the system
   whenever the camera can't be used or the folder picker is open, so they never go dead. In
@@ -36,7 +37,13 @@ will hold, with black bars where the shapes differ.
 - **Quality before speed**, on the output and on each capture.
 - **Starting, stopping and taking photos** happen on one serial queue. An interruption is
   shown with its reason and disables the shutter. The camera runs only while the app is on
-  screen; a photo being taken when the app leaves is given time to finish.
+  screen; a photo being taken when the app leaves is given time to finish. "Running" is taken
+  from the session's own notification, because a session coming back from an interruption
+  ends the interruption before it is running.
+- **The preview is given to the session before it first starts.** Afterwards it would make
+  the session set itself up a second time.
+- **A photo that never arrives** is given up on after 30 seconds, so the shutter can't stay
+  dead.
 - **Beside another app on the iPad**, the camera keeps running where the system says it can.
 
 ### Which way is up
@@ -80,16 +87,20 @@ A photo is therefore always on disk somewhere the user can reach.
   line counts them and offers to try again. They are also tried again with the next photo
   for that folder and whenever the app comes back to the screen, always to the folder they
   were shot for, whichever is chosen now.
+- **A folder something else is using** is waited for, for 20 seconds. After one, the status
+  line says it is still saving; after 20 the photo is left waiting like any other.
 - **No room for even the first file:** the photo is held in memory, the shutter is off, and
-  the status line says to make room and try again. This is the one case where quitting the
+  the status line says to keep the app open and try again. This is the one case where quitting the
   app loses a photo.
 - **With no folder chosen**, photos stay in Documents.
 - **Folders are remembered as bookmarks**, which follow a folder that is renamed or moved. A
   stale one is renewed. One that no longer resolves, whose access was revoked in Settings, or
   that is in the Files trash, asks to be picked again; the folder picked takes over its
-  waiting photos.
+  waiting photos, and leaves alone which folder is chosen.
+- **`Unsaved` can't be picked as a folder**, nor anything in it. A photo waiting there would
+  pass for its own copy and be removed.
 - **Forgetting a folder** takes it off the menu and touches nothing in it. Photos still
-  waiting for it move to Documents.
+  waiting for it move to Documents, and any left behind are found at the next start.
 - **Names** are the local time of the shutter press, `yyyyMMdd_HHmmss_SSS.jpg`. An existing
   file is never overwritten: the new one gets a suffix, `_2` and up.
 - **"Saved" means in the folder.** Uploading to iCloud is the system's, and may come later.

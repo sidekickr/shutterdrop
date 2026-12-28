@@ -94,6 +94,30 @@ import Testing
     #expect(delivery.renewed?.unsavedName == "Cards", "where its photos wait must not change")
   }
 
+  /// A folder that is where its own photos wait would have each taken for its own copy, and
+  /// removed.
+  @Test func aPhotoIsNeverItsOwnCopy() async throws {
+    let file = try await keep("a", second: 1)
+    let itself = try SaveFolder(picked: file.deletingLastPathComponent(), id: cards.id,
+                                unsavedName: "Cards")
+    let delivery = await saver.deliver(to: itself)
+    #expect(delivery == Delivery(waiting: 1, problem: .folderUnavailable))
+    #expect(try text(file.lastPathComponent, in: file.deletingLastPathComponent()) == "a")
+  }
+
+  /// A folder something else is writing to is not waited for without end, and gets the photo
+  /// the next time.
+  @Test func aBusyFolderIsGivenUpOn() async throws {
+    _ = try await keep("a", second: 1)
+    let hold = try await FolderHold(on: target)
+    let hasty = PhotoSaver(kept: kept, patience: .milliseconds(200))
+    let delivery = await hasty.deliver(to: cards)
+    #expect(delivery == Delivery(waiting: 1, problem: .folderBusy))
+    #expect(names(in: target).isEmpty)
+    hold.letGo()
+    #expect(await saver.deliver(to: cards).saved.count == 1)
+  }
+
   /// Files moves a deleted folder to its trash, and a bookmark follows it there.
   @Test func aFolderInTheTrashIsNotUsed() async throws {
     _ = try await keep("a", second: 1)
@@ -107,6 +131,7 @@ import Testing
   @Test func onlyALostFolderIsPickedAgain() {
     #expect(PhotoSaver.problem(for: CocoaError(.fileWriteNoPermission)) == .folderUnavailable)
     #expect(PhotoSaver.problem(for: CocoaError(.fileNoSuchFile)) == .folderUnavailable)
+    #expect(PhotoSaver.problem(for: CocoaError(.userCancelled)) == .folderBusy)
     let full = CocoaError(.fileWriteOutOfSpace)
     #expect(PhotoSaver.problem(for: full) == .copyFailed(full.localizedDescription))
   }

@@ -44,7 +44,7 @@ struct NoticeLine: View {
   nonisolated static func words(for remedy: ScreenNotice.Remedy) -> String {
     switch remedy {
     case .tryAgain: String(localized: "Try again", comment: "A button")
-    case .chooseFolderAgain: String(localized: "Choose folder…", comment: "A button")
+    case .chooseFolder: String(localized: "Choose folder…", comment: "A button")
     }
   }
 }

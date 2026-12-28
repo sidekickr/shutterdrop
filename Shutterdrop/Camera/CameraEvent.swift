@@ -13,4 +13,6 @@ enum CameraEvent: Equatable, Sendable {
   case interrupted(AVCaptureSession.InterruptionReason?)
   /// The camera stopped and will not come back by itself.
   case failed(String)
+  /// The torch went on or out, asked to or not: a warm device puts it out by itself.
+  case torch(isOn: Bool)
 }

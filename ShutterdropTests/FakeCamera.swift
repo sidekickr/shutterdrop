@@ -18,9 +18,12 @@ final class FakeCamera: PhotoCamera {
   /// Set to hold a photo back until `finishPhoto()`.
   var holdsPhotos = false
   private(set) var photosAsked = 0
+  /// What was asked of it, in order.
+  private(set) var calls: [String] = []
   private var held: CheckedContinuation<Void, Never>?
 
   func start() {
+    calls.append("start")
     isRunning = true
     onEvent?(.running)
   }
@@ -45,5 +48,8 @@ final class FakeCamera: PhotoCamera {
     held = nil
   }
 
-  func makePreview() -> UIView { UIView() }
+  func makePreview() -> UIView {
+    calls.append("preview")
+    return UIView()
+  }
 }

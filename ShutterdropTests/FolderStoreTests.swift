@@ -49,16 +49,33 @@ import Testing
     #expect(first.id == second.id)
   }
 
-  /// A folder picked in place of a lost one takes over its place and its waiting photos.
+  /// A folder picked in place of a lost one takes over its place and its waiting photos, and
+  /// leaves alone which is chosen.
   @Test func aLostFolderIsReplaced() throws {
     let store = FolderStore(defaults: defaults)
     let lost = try store.remember(place.makeFolder("Cards"))
-    try store.remember(place.makeFolder("Plants"))
+    let plants = try store.remember(place.makeFolder("Plants"))
     let found = try store.remember(place.makeFolder("New cards"), inPlaceOf: lost)
     #expect(store.folders.map(\.name) == ["New cards", "Plants"])
     #expect(found.id == lost.id)
     #expect(found.unsavedName == lost.unsavedName)
-    #expect(store.chosen == found)
+    #expect(store.chosen == plants)
+
+    store.choose(found)
+    let again = try store.remember(place.makeFolder("Newer cards"), inPlaceOf: found)
+    #expect(store.chosen == again)
+  }
+
+  /// Picking a folder already remembered in place of a lost one leaves one of the two.
+  @Test func aLostFolderCanBecomeOneAlreadyKnown() throws {
+    let store = FolderStore(defaults: defaults)
+    let url = try place.makeFolder("Plants")
+    let plants = try store.remember(url)
+    let lost = try store.remember(place.makeFolder("Cards"))
+    let found = try store.remember(url, inPlaceOf: lost)
+    #expect(found.id == plants.id)
+    #expect(store.folders.map(\.id) == [plants.id])
+    #expect(store.chosen?.id == plants.id, "the lost one was chosen, so what replaced it is")
   }
 
   /// Two folders of one name are told apart on screen, and their photos wait apart.

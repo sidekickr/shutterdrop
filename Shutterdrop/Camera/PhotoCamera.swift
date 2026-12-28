@@ -25,6 +25,7 @@ protocol PhotoCamera: AnyObject {
   func capturePhoto(at time: ShotTime,
                     willCapture: @escaping @MainActor @Sendable () -> Void) async throws -> Data
 
-  /// A view of what the camera sees, the whole of it, upright in the interface.
+  /// A view of what the camera sees, the whole of it, upright in the interface. Asked for
+  /// once, before the first `start()`.
   func makePreview() -> UIView
 }

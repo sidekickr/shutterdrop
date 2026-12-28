@@ -116,13 +116,90 @@ import Testing
     }
     #expect(names(in: documents.appending(path: "Unsaved/Cards")).count == 2)
 
-    state.pickLostFolderAgain()
+    state.pickFolderAgain()
     #expect(state.isPickingFolder && !state.hearsCaptureButtons)
     let new = try place.makeFolder("New cards")
     await state.folderPicked(.success(new))
     #expect(isSaved(state.notice, in: "New cards"))
     #expect(names(in: new).count == 2)
     #expect(names(in: documents).isEmpty)
+  }
+
+  /// The obvious wrong answer to "choose the folder": the place where the photos are waiting.
+  @Test func whereThePhotosWaitIsRefusedAndNoneAreLost() async throws {
+    let cards = try place.makeFolder("Cards")
+    try folders.remember(cards)
+    let state = await activeState()
+    try FileManager.default.removeItem(at: cards)
+    state.takePhoto()
+    try await eventually("the photo is waiting") { state.notice.remedy == .chooseFolder }
+
+    let waiting = documents.appending(path: "Unsaved/Cards")
+    state.pickFolderAgain()
+    await state.folderPicked(.success(waiting))
+    #expect(state.notice == .folderNotAdded(reason: HoldsUnsavedPhotos().localizedDescription))
+    #expect(names(in: waiting).count == 1)
+
+    // The next one picked still stands in for the lost folder.
+    state.pickFolderAgain()
+    let new = try place.makeFolder("New cards")
+    await state.folderPicked(.success(new))
+    #expect(isSaved(state.notice, in: "New cards"))
+    #expect(names(in: new).count == 1 && folders.folders.count == 1)
+  }
+
+  /// The photos of a lost folder go to the one picked in its place, though it was already
+  /// remembered.
+  @Test func aLostFoldersPhotosGoToOneAlreadyKnown() async throws {
+    let plants = try place.makeFolder("Plants"), cards = try place.makeFolder("Cards")
+    try folders.remember(plants)
+    try folders.remember(cards)
+    let state = await activeState()
+    try FileManager.default.removeItem(at: cards)
+    state.takePhoto()
+    try await eventually("the photo is waiting") { state.notice.remedy == .chooseFolder }
+    state.pickFolderAgain()
+    await state.folderPicked(.success(plants))
+    #expect(isSaved(state.notice, in: "Plants"))
+    #expect(names(in: plants).count == 1 && names(in: documents).isEmpty)
+  }
+
+  /// Photos waiting do not hide that the next was not taken.
+  @Test func aNewFailureIsToldBeforeAnOldOne() async throws {
+    let cards = try place.makeFolder("Cards")
+    try folders.remember(cards)
+    let state = await activeState()
+    try FileManager.default.removeItem(at: cards)
+    state.takePhoto()
+    let waiting = ScreenNotice.waiting(count: 1, folder: "Cards", problem: .folderUnavailable)
+    try await eventually("the photo is waiting") { state.notice == waiting }
+
+    camera.photo = .failure(CameraSessionError.noPixels)
+    state.takePhoto()
+    let notTaken = ScreenNotice.notTaken(reason: CameraSessionError.noPixels.localizedDescription)
+    try await eventually("the failure is told") { state.notice == notTaken }
+    state.toggleTorch()
+    #expect(state.notice == waiting)
+  }
+
+  @Test func aSlowSaveSaysSo() async throws {
+    let cards = try place.makeFolder("Cards")
+    try folders.remember(cards)
+    let state = await activeState()
+    let hold = try await FolderHold(on: cards)
+    state.takePhoto()
+    try await eventually("the wait is told") { state.notice == .stillSaving(folder: "Cards") }
+    #expect(state.canTakePhoto)
+    hold.letGo()
+    try await eventually("the photo is saved") { isSaved(state.notice, in: "Cards") }
+  }
+
+  /// A photo left behind by a folder since forgotten turns up in the app's own at the start.
+  @Test func strayPhotosAreFoundAtTheStart() async throws {
+    let stray = try place.makeFolder("Documents/Unsaved/Gone")
+    try Data("a".utf8).write(to: stray.appending(path: "a.jpg"))
+    _ = await activeState()
+    #expect(names(in: documents) == ["a.jpg"])
   }
 
   /// What is waiting is told of even after another folder is chosen, and is delivered at the
@@ -194,10 +271,33 @@ import Testing
 
   @Test(arguments: [true, false])
   func permissionIsAskedForOnce(isGiven: Bool) async {
-    let state = makeState(access: CameraAccess(status: { .notDetermined }, request: { isGiven }))
+    var requests = 0
+    let state = makeState(access: CameraAccess(status: { .notDetermined }, request: {
+      requests += 1
+      return isGiven
+    }))
     await state.activate()
+    #expect(requests == 1)
     #expect(state.camera == (isGiven ? .running : .denied(canOpenSettings: true)))
     #expect(camera.isRunning == isGiven)
+  }
+
+  /// A session given its preview after it starts sets itself up twice.
+  @Test func thePreviewIsMadeOnceBeforeTheCameraStarts() async {
+    let state = await activeState()
+    state.deactivate()
+    await state.activate()
+    #expect(camera.calls == ["preview", "start", "start"])
+    #expect(state.preview != nil)
+  }
+
+  /// The system puts the torch out by itself on a warm device.
+  @Test func theTorchButtonFollowsTheTorch() async {
+    let state = await activeState()
+    state.toggleTorch()
+    #expect(state.isTorchOn)
+    camera.onEvent?(.torch(isOn: false))
+    #expect(!state.isTorchOn)
   }
 
   @Test func anInterruptionPausesTheShutterAndPutsOutTheTorch() async {

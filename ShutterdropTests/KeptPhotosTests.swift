@@ -54,9 +54,52 @@ import Testing
     let cards = try folder("Cards")
     _ = try await kept.keep(Data("own".utf8), at: time, for: nil)
     _ = try await kept.keep(Data("card".utf8), at: time, for: cards)
-    try kept.release(cards)
+    try kept.handOver(cards, to: nil)
     #expect(names(in: kept.documents) == ["\(name).jpg", "\(name)_2.jpg"])
     #expect(try String(contentsOf: kept.documents.appending(path: "\(name)_2.jpg"), encoding: .utf8) == "card")
+  }
+
+  @Test func aFoldersPhotosCanWaitForAnotherInstead() async throws {
+    let cards = try folder("Cards"), plants = try folder("Plants")
+    _ = try await kept.keep(Data("card".utf8), at: time, for: cards)
+    _ = try await kept.keep(Data("plant".utf8), at: time, for: plants)
+    try kept.handOver(cards, to: plants)
+    #expect(kept.waiting(for: plants).map(\.lastPathComponent) == ["\(name).jpg", "\(name)_2.jpg"])
+    #expect(names(in: kept.documents.appending(path: "Unsaved")) == ["Plants"])
+  }
+
+  /// Photos left waiting for a folder nobody remembers turn up with the app's own.
+  @Test func strayPhotosAreFound() async throws {
+    let cards = try folder("Cards"), plants = try folder("Plants")
+    _ = try await kept.keep(Data("card".utf8), at: time, for: cards)
+    _ = try await kept.keep(Data("plant".utf8), at: time, for: plants)
+    kept.releaseStrays(besides: [plants])
+    #expect(names(in: kept.documents) == ["\(name).jpg", "Unsaved"])
+    #expect(kept.waiting(for: plants).count == 1 && kept.waiting(for: cards).isEmpty)
+  }
+
+  /// Clearing away a folder's empty place never gets in the way of a photo on its way there.
+  @Test func clearingAwayNeverStopsAPhotoBeingWritten() async throws {
+    let cards = try folder("Cards")
+    let clearing = Task.detached { [kept] in
+      while !Task.isCancelled { kept.removeDirectoryIfEmpty(for: cards) }
+    }
+    defer { clearing.cancel() }
+    for _ in 0..<500 {
+      let file = try await kept.keep(Data("a".utf8), at: time, for: cards)
+      try FileManager.default.removeItem(at: file)
+    }
+  }
+
+  @Test func whereUnsavedPhotosWaitIsKnown() async throws {
+    let cards = try folder("Cards")
+    #expect(!kept.isUnsavedPlace(place.url.appending(path: "Cards")), "there is no Unsaved yet")
+    let file = try await kept.keep(Data("a".utf8), at: time, for: cards)
+    let waiting = file.deletingLastPathComponent()
+    #expect(kept.isUnsavedPlace(waiting))
+    #expect(kept.isUnsavedPlace(waiting.deletingLastPathComponent()))
+    #expect(!kept.isUnsavedPlace(kept.documents))
+    #expect(!kept.isUnsavedPlace(place.url.appending(path: "Cards")))
   }
 
   /// Something else left in `Unsaved` keeps it there.
