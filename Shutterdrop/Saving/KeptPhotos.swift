@@ -16,8 +16,8 @@ nonisolated struct HoldsUnsavedPhotos: LocalizedError {
 /// The photos in the app's own Documents folder, which Files shows: where every photo is
 /// written first, and where it stays until it has reached the folder it was taken for.
 ///
-///     Documents/20261228_132400_123.jpg                  taken with no folder chosen
-///     Documents/Unsaved/Cards/20261228_132400_123.jpg    waiting to reach Cards
+///     Documents/20261228_132400_123_11.2in.jpg                  taken with no folder chosen
+///     Documents/Unsaved/Cards/20261228_132400_123_11.2in.jpg    waiting to reach Cards
 nonisolated struct KeptPhotos: Sendable {
   static let unsavedFolderName = "Unsaved"
 
@@ -34,12 +34,12 @@ nonisolated struct KeptPhotos: Sendable {
 
   /// Writes a photo, whole or not at all, without replacing another.
   @concurrent
-  func keep(_ jpeg: Data, at time: ShotTime, for folder: SaveFolder?) async throws -> URL {
+  func keep(_ photo: Photo, for folder: SaveFolder?) async throws -> URL {
     try lock.withLock {
       let directory = folder.map(self.directory(for:)) ?? documents
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
-      let file = Self.free(directory.appending(path: time.fileName))
-      try jpeg.write(to: file, options: .atomic)
+      let file = Self.free(directory.appending(path: photo.fileName))
+      try photo.jpeg.write(to: file, options: .atomic)
       return file
     }
   }

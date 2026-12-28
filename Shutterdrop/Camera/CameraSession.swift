@@ -7,16 +7,16 @@ import AVFoundation
 import os
 import UIKit
 
-/// The device's camera: one `AVCaptureSession` over the plain wide back camera, with a
-/// photo output set to the largest photo the camera offers.
+/// The device's camera: one `AVCaptureSession` over the wide back camera, with a photo output
+/// set to 12 megapixels and, where there is a LiDAR scanner, a meter for the distance.
 ///
 /// **Concurrency, by confinement.** The session is configured before the initializer
 /// returns, given its preview before it is first started, and then started, stopped and
-/// asked for photos only on `sessionQueue`, which also owns `capturesInFlight`. The capture angle is written on the main queue and read on
-/// `sessionQueue`, and is behind a lock. `onEvent` is main actor. The observers are
-/// written once, in the initializer. That is what `@unchecked Sendable` asserts:
-/// `AVCaptureSession` is not `Sendable`, and a closure sent to `sessionQueue` needs the
-/// class to be.
+/// asked for photos only on `sessionQueue`, which also owns `capturesInFlight`. The capture
+/// angle is written on the main queue and read on `sessionQueue`, and is behind a lock.
+/// `onEvent` is main actor. The observers are written once, in the initializer. That is what
+/// `@unchecked Sendable` asserts: `AVCaptureSession` is not `Sendable`, and a closure sent to
+/// `sessionQueue` needs the class to be.
 nonisolated final class CameraSession: NSObject, @unchecked Sendable {
   @MainActor var onEvent: (@MainActor (CameraEvent) -> Void)?
 
@@ -24,6 +24,8 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
 
   private let session = AVCaptureSession()
   private let photoOutput = AVCapturePhotoOutput()
+  /// On a LiDAR camera only.
+  private let meter: DistanceMeter?
   /// Starts and stops the session and asks for photos, one at a time and in the order
   /// they were asked for.
   private let sessionQueue = DispatchQueue(label: "CameraSession", qos: .userInitiated)
@@ -53,9 +55,14 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
     set { captureAngle.withLock { $0 = newValue } }
   }
 
-  /// The plain wide back camera: one lens, never swapped for another as the subject moves.
-  static var wideBackCamera: AVCaptureDevice? {
-    AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
+  /// The size of a photo: 12 megapixels.
+  static let photoSize = CMVideoDimensions(width: 4032, height: 3024)
+
+  /// The wide back camera: one lens, never swapped for another as the subject moves. The
+  /// LiDAR camera is that same lens with a depth scanner beside it.
+  static var backCamera: AVCaptureDevice? {
+    AVCaptureDevice.default(.builtInLiDARDepthCamera, for: .video, position: .back)
+      ?? AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: .back)
   }
 
   /// Configures the session, throwing when the camera cannot be set up. Nothing runs until
@@ -69,6 +76,7 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
       throw CameraSessionError.cameraInput(error)
     }
     self.device = device
+    meter = device.deviceType == .builtInLiDARDepthCamera ? DistanceMeter() : nil
     super.init()
 
     session.beginConfiguration()
@@ -84,6 +92,11 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
     }
     session.addOutput(photoOutput)
     photoOutput.maxPhotoQualityPrioritization = .quality
+    // A camera that can't measure still takes photos.
+    if let meter, session.canAddOutput(meter.output) {
+      session.addOutput(meter.output)
+      meter.listen { [weak self] in self?.report(.distance($0)) }
+    }
     // Read with the output already added, because support depends on the session's
     // configuration. Where it is false, an iPad's camera stops beside a second app and the
     // interruption says so.
@@ -96,12 +109,12 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
     // After the commit, which is when the preset has settled the device's format, and
     // before the session starts, since changing it later rebuilds the pipeline.
     let sizes = device.activeFormat.supportedMaxPhotoDimensions
-    if let largest = Self.largest(of: sizes) {
-      photoOutput.maxPhotoDimensions = largest
+    if let size = Self.photoSize(from: sizes) {
+      photoOutput.maxPhotoDimensions = size
     }
     let offered = sizes.map { "\($0.width)x\($0.height)" }.joined(separator: " ")
     let chosen = photoOutput.maxPhotoDimensions
-    log.notice("[setup] sizes=\(offered, privacy: .public) chosen=\(chosen.width, privacy: .public)x\(chosen.height, privacy: .public) multitasking=\(multitasks, privacy: .public)")
+    log.notice("[setup] sizes=\(offered, privacy: .public) chosen=\(chosen.width, privacy: .public)x\(chosen.height, privacy: .public) multitasking=\(multitasks, privacy: .public) distance=\(self.measuresDistance, privacy: .public)")
 
     observeSession()
   }
@@ -113,9 +126,12 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
     }
   }
 
-  /// The size with the most pixels, or nil when none is offered.
-  static func largest(of sizes: [CMVideoDimensions]) -> CMVideoDimensions? {
-    sizes.max { Int($0.width) * Int($0.height) < Int($1.width) * Int($1.height) }
+  /// The largest size offered that is no larger than `photoSize`, or the smallest when all
+  /// are, or nil when none is offered.
+  static func photoSize(from sizes: [CMVideoDimensions]) -> CMVideoDimensions? {
+    func pixels(_ size: CMVideoDimensions) -> Int { Int(size.width) * Int(size.height) }
+    let ascending = sizes.sorted { pixels($0) < pixels($1) }
+    return ascending.last { pixels($0) <= pixels(photoSize) } ?? ascending.first
   }
 
   /// The uncompressed format to ask for: the camera's own, or BGRA, or whatever there is.
@@ -208,7 +224,7 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
   /// output with no live connection raises an exception.
   private func beginCapture(at time: ShotTime,
                             willCapture: @escaping @MainActor @Sendable () -> Void,
-                            continuation: CheckedContinuation<Data, any Error>) {
+                            continuation: CheckedContinuation<Photo, any Error>) {
     guard capturesInFlight.isEmpty, session.isRunning, !session.isInterrupted,
           let connection = photoOutput.connection(with: .video),
           connection.isActive, connection.isEnabled else {
@@ -233,7 +249,10 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
     settings.photoQualityPrioritization = .quality
 
     let id = settings.uniqueID
-    let capture = PhotoCapture(time: time, angle: angle, willCapture: willCapture) { result in
+    let capture = PhotoCapture(
+      time: time, angle: angle, distance: { [meter] in meter?.distance(at: $0) },
+      willCapture: willCapture
+    ) { result in
       // Let go of before the caller hears, so a photo asked for at once finds nothing in
       // flight.
       self.sessionQueue.async {
@@ -258,6 +277,11 @@ extension CameraSession: PhotoCamera {
     device.hasTorch && device.isTorchModeSupported(.on)
   }
 
+  /// Whether depth is really on its way: the camera's format has to offer it too.
+  var measuresDistance: Bool {
+    meter?.output.connection(with: .depthData) != nil
+  }
+
   @MainActor func start() {
     startOnQueue()
   }
@@ -276,7 +300,7 @@ extension CameraSession: PhotoCamera {
   }
 
   @MainActor func capturePhoto(at time: ShotTime,
-                               willCapture: @escaping @MainActor @Sendable () -> Void) async throws -> Data {
+                               willCapture: @escaping @MainActor @Sendable () -> Void) async throws -> Photo {
     try await withCheckedThrowingContinuation { continuation in
       sessionQueue.async {
         self.beginCapture(at: time, willCapture: willCapture, continuation: continuation)

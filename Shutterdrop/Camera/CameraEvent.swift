@@ -15,4 +15,7 @@ enum CameraEvent: Equatable, Sendable {
   case failed(String)
   /// The torch went on or out, asked to or not: a warm device puts it out by itself.
   case torch(isOn: Bool)
+  /// The distance to the middle of the picture, a few times a second. Nil when it can't be
+  /// measured.
+  case distance(Distance?)
 }

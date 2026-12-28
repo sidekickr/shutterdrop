@@ -6,7 +6,7 @@
 import Foundation
 
 /// The moment the shutter was pressed, to the millisecond, in the time zone the device was
-/// in: what a photo is named by, and its metadata's time when the camera gives none.
+/// in: what a photo's name starts with, and its metadata's time when the camera gives none.
 nonisolated struct ShotTime: Equatable, Sendable {
   let milliseconds: Int64
   let timeZone: TimeZone
@@ -18,9 +18,9 @@ nonisolated struct ShotTime: Equatable, Sendable {
 
   static var now: ShotTime { ShotTime(.now, in: .current) }
 
-  /// `yyyyMMdd_HHmmss_SSS.jpg`, in local time.
-  var fileName: String {
-    "\(formatted("yyyyMMdd_HHmmss"))_\(thousandths).jpg"
+  /// `yyyyMMdd_HHmmss_SSS`, in local time.
+  var fileNamePart: String {
+    "\(formatted("yyyyMMdd_HHmmss"))_\(thousandths)"
   }
 
   /// `yyyy:MM:dd HH:mm:ss`, as Exif writes a time.

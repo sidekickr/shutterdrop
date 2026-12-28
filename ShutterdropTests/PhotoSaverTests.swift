@@ -26,7 +26,7 @@ import Testing
 
   private func keep(_ text: String, second: Int) async throws -> URL {
     let time = ShotTime(Date(timeIntervalSince1970: 1_798_460_640 + Double(second)), in: .gmt)
-    return try await kept.keep(Data(text.utf8), at: time, for: cards)
+    return try await kept.keep(Photo(jpeg: Data(text.utf8), time: time, distance: nil), for: cards)
   }
 
   private func text(_ name: String, in folder: URL) throws -> String {

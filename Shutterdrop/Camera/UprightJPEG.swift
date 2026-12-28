@@ -28,6 +28,8 @@ nonisolated struct UprightJPEG {
   let orientation: CGImagePropertyOrientation
   let metadata: [String: Any]
   let time: ShotTime
+  /// To the middle of the picture, when it was measured.
+  var distance: Distance?
 
   func data() throws -> Data {
     let upright = CIImage(cvPixelBuffer: pixels).oriented(orientation)
@@ -72,6 +74,10 @@ nonisolated struct UprightJPEG {
       exif[kCGImagePropertyExifDateTimeOriginal as String] = time.exifDate
       exif[kCGImagePropertyExifSubsecTimeOriginal as String] = time.thousandths
       exif[kCGImagePropertyExifOffsetTimeOriginal as String] = time.exifOffset
+    }
+    // Only ever a distance that was measured, to the millimetre.
+    exif[kCGImagePropertyExifSubjectDistance as String] = distance.map {
+      ($0.meters * 1000).rounded() / 1000
     }
     metadata[kCGImagePropertyExifDictionary as String] = exif
     return metadata

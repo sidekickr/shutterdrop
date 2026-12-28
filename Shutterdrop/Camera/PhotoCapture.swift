@@ -14,22 +14,26 @@ import os
 /// first: the capture's end, or `abandon()`.
 nonisolated final class PhotoCapture: NSObject, AVCapturePhotoCaptureDelegate, Sendable {
   private struct State {
-    var result: Result<Data, any Error>?
-    var finish: (@Sendable (Result<Data, any Error>) -> Void)?
+    var result: Result<Photo, any Error>?
+    var finish: (@Sendable (Result<Photo, any Error>) -> Void)?
   }
 
   private let time: ShotTime
   private let angle: CGFloat
+  private let distance: @Sendable (CMTime) -> Distance?
   private let willCapture: @MainActor @Sendable () -> Void
   private let state: OSAllocatedUnfairLock<State>
   private let log = Logger(category: "capture")
 
-  /// `angle` is the horizon-level angle the photo is taken at, in degrees.
+  /// `angle` is the horizon-level angle the photo is taken at, in degrees. `distance` answers
+  /// how far away the middle of the picture was at a time on the session's clock.
   init(time: ShotTime, angle: CGFloat,
+       distance: @escaping @Sendable (CMTime) -> Distance?,
        willCapture: @escaping @MainActor @Sendable () -> Void,
-       finish: @escaping @Sendable (Result<Data, any Error>) -> Void) {
+       finish: @escaping @Sendable (Result<Photo, any Error>) -> Void) {
     self.time = time
     self.angle = angle
+    self.distance = distance
     self.willCapture = willCapture
     state = OSAllocatedUnfairLock(initialState: State(finish: finish))
   }
@@ -56,7 +60,7 @@ nonisolated final class PhotoCapture: NSObject, AVCapturePhotoCaptureDelegate, S
                    error: (any Error)?) {
     let result = Result {
       if let error { throw error }
-      return try autoreleasepool { try jpeg(from: photo) }
+      return try autoreleasepool { try upright(photo) }
     }
     state.withLock { $0.result = result }
   }
@@ -71,15 +75,16 @@ nonisolated final class PhotoCapture: NSObject, AVCapturePhotoCaptureDelegate, S
     answer(orElse: error ?? CameraSessionError.noPixels)
   }
 
-  private func jpeg(from photo: AVCapturePhoto) throws -> Data {
+  private func upright(_ photo: AVCapturePhoto) throws -> Photo {
     guard let pixels = photo.pixelBuffer else { throw CameraSessionError.noPixels }
     let tag = (photo.metadata[kCGImagePropertyOrientation as String] as? NSNumber)
       .flatMap { CGImagePropertyOrientation(rawValue: $0.uint32Value) }
     let orientation = tag ?? CGImagePropertyOrientation(horizonLevelAngle: angle)
+    let distance = distance(photo.timestamp)
     let started = ContinuousClock.now
     let jpeg = try UprightJPEG(pixels: pixels, orientation: orientation,
-                               metadata: photo.metadata, time: time).data()
-    log.notice("[capture] \(CVPixelBufferGetWidth(pixels), privacy: .public)x\(CVPixelBufferGetHeight(pixels), privacy: .public) angle=\(Double(self.angle), privacy: .public) tag=\(tag?.rawValue ?? 0, privacy: .public) turned=\(orientation.rawValue, privacy: .public) bytes=\(jpeg.count, privacy: .public) encoded in \(String(describing: ContinuousClock.now - started), privacy: .public)")
-    return jpeg
+                               metadata: photo.metadata, time: time, distance: distance).data()
+    log.notice("[capture] \(CVPixelBufferGetWidth(pixels), privacy: .public)x\(CVPixelBufferGetHeight(pixels), privacy: .public) angle=\(Double(self.angle), privacy: .public) tag=\(tag?.rawValue ?? 0, privacy: .public) turned=\(orientation.rawValue, privacy: .public) distance=\(distance?.fileNamePart ?? "none", privacy: .public) bytes=\(jpeg.count, privacy: .public) encoded in \(String(describing: ContinuousClock.now - started), privacy: .public)")
+    return Photo(jpeg: jpeg, time: time, distance: distance)
   }
 }

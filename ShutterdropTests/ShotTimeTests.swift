@@ -14,13 +14,13 @@ import Testing
 
   /// Local time, to the millisecond, with the zeros kept.
   @Test(arguments: [
-    (1_798_460_640.123, "20261228_132400_123.jpg"),
-    (1_798_460_640.007, "20261228_132400_007.jpg"),
-    (1_798_460_640.0, "20261228_132400_000.jpg"),
-    (1_798_460_640.9996, "20261228_132401_000.jpg"),
+    (1_798_460_640.123, "20261228_132400_123"),
+    (1_798_460_640.007, "20261228_132400_007"),
+    (1_798_460_640.0, "20261228_132400_000"),
+    (1_798_460_640.9996, "20261228_132401_000"),
   ])
   func theNameIsTheLocalTime(seconds: TimeInterval, name: String) {
-    #expect(ShotTime(Date(timeIntervalSince1970: seconds), in: berlin).fileName == name)
+    #expect(ShotTime(Date(timeIntervalSince1970: seconds), in: berlin).fileNamePart == name)
   }
 
   @Test func exifHasItsOwnWayOfWritingIt() {

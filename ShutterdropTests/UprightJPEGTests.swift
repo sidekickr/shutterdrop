@@ -164,6 +164,21 @@ import Testing
     #expect(tiff[kCGImagePropertyTIFFOrientation as String] as? Int == 1)
   }
 
+  /// The distance is in the standard field, in metres; without one there is no field, whatever
+  /// the camera wrote.
+  @Test(arguments: [Distance(meters: 0.28449), nil])
+  func theDistanceIsInTheMetadata(distance: Distance?) throws {
+    let metadata: [String: Any] = [
+      kCGImagePropertyExifDictionary as String: [kCGImagePropertyExifSubjectDistance as String: 7.0]
+    ]
+    let jpeg = try UprightJPEG(pixels: pixels(needing: .up), orientation: .up, metadata: metadata,
+                               time: time, distance: distance).data()
+    let exif = try #require(try decode(jpeg).properties[kCGImagePropertyExifDictionary as String]
+                            as? [String: Any])
+    let written = exif[kCGImagePropertyExifSubjectDistance as String] as? Double
+    #expect(written == (distance == nil ? nil : 0.284))
+  }
+
   /// Without a time from the camera, the shutter's is written.
   @Test func aMissingTimeIsTheShutters() throws {
     let jpeg = try UprightJPEG(pixels: pixels(needing: .up), orientation: .up, metadata: [:],

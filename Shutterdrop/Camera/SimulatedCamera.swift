@@ -15,23 +15,30 @@ import UIKit
 final class SimulatedCamera: PhotoCamera {
   var onEvent: (@MainActor (CameraEvent) -> Void)?
   let hasTorch = true
+  let measuresDistance = true
 
   private static let sensorSize = CGSize(width: 4032, height: 3024)
+  private static let distance = Distance(meters: 0.3048)
   private var photoCount = 0
 
-  func start() { onEvent?(.running) }
+  func start() {
+    onEvent?(.running)
+    onEvent?(.distance(Self.distance))
+  }
   func stop() {}
   func setTorch(on: Bool) throws {}
 
   func capturePhoto(at time: ShotTime,
-                    willCapture: @escaping @MainActor @Sendable () -> Void) async throws -> Data {
+                    willCapture: @escaping @MainActor @Sendable () -> Void) async throws -> Photo {
     willCapture()
     try await Task.sleep(for: .milliseconds(300))
     photoCount += 1
     guard let pixels = Self.sensorPixels(number: photoCount) else {
       throw CameraSessionError.noPixels
     }
-    return try UprightJPEG(pixels: pixels, orientation: .right, metadata: [:], time: time).data()
+    let jpeg = try UprightJPEG(pixels: pixels, orientation: .right, metadata: [:], time: time,
+                               distance: Self.distance).data()
+    return Photo(jpeg: jpeg, time: time, distance: Self.distance)
   }
 
   func makePreview() -> UIView {

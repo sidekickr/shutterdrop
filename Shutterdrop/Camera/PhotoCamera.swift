@@ -15,15 +15,18 @@ protocol PhotoCamera: AnyObject {
   /// Whether there is a torch to turn on.
   var hasTorch: Bool { get }
 
+  /// Whether it measures the distance to the middle of the picture.
+  var measuresDistance: Bool { get }
+
   func start()
   func stop()
   func setTorch(on: Bool) throws
 
-  /// Takes one photo and returns it as an upright JPEG. `willCapture` is called as the
+  /// Takes one photo and returns it, an upright JPEG. `willCapture` is called as the
   /// picture is taken, which is some time before it is ready. One photo at a time: the
   /// next is asked for only once this returns.
   func capturePhoto(at time: ShotTime,
-                    willCapture: @escaping @MainActor @Sendable () -> Void) async throws -> Data
+                    willCapture: @escaping @MainActor @Sendable () -> Void) async throws -> Photo
 
   /// A view of what the camera sees, the whole of it, upright in the interface. Asked for
   /// once, before the first `start()`.

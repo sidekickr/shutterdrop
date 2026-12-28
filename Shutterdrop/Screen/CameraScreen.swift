@@ -91,6 +91,11 @@ struct CameraScreen: View {
       ShutterButton(isTakingPhoto: state.isTakingPhoto) { state.takePhoto() }
         .disabled(!state.canTakePhoto)
         .frame(maxWidth: .infinity)
+        .overlay(alignment: .leading) {
+          if state.measuresDistance {
+            DistanceReadout(distance: state.distance).frame(width: 96, alignment: .leading)
+          }
+        }
         .overlay(alignment: .trailing) { torch }
       if isWide { Spacer(minLength: 0) }
     }
