@@ -60,17 +60,17 @@ reading, the median of a small square there, in metres.
 
 - **A photo gets what the depth map nearest its own timestamp said**, of those no more than
   0.35 s before it or 0.1 s after, when the camera may already have been lowered.
-  On an iPhone 16 Pro that map was 0.13 to 0.17 s before the photo, as if depth paused for it,
-  so the distance is the one from just before. The photo itself arrives about a second after
-  the shutter, so the latest map by then could be of something else.
+  On an iPhone 16 Pro the photo is taken about 0.14 s after the shutter press and the nearest
+  map is from the press itself, as if depth paused for the photo. The photo arrives nearly a
+  second later, so the latest map by then could be of something else.
 - **No reading, no distance.** The photo is taken and saved all the same, without one in its
   name or metadata. The stream's own filter is off, because it fills holes by interpolating,
   and a square that is mostly holes gives no reading. A photo taken at such a moment has no
   distance, even when one was measured just before.
 - **In the file** it is Exif's `SubjectDistance`, in metres as the standard has it. In the
   name it is in inches, to a tenth.
-- *To check:* its accuracy against a tape measure at 7, 12 and 18 inches, since others report
-  LiDAR reading wrong up close; and how far the map is from the photo in dim light and on an
+- **Accuracy:** a reading of 6.3 inches agreed with the size of a playing card in the same
+  photo, which gives 6.0 to 6.3. *To check:* a tape measure at 7, 12 and 18 inches; and how far the map is from the photo in dim light and on an
   iPad. The log has the time between the two for every photo.
 
 ### Which way is up
