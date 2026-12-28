@@ -1,7 +1,7 @@
 # Shutterdrop: design
 
-**Status:** built, tried on the simulator, which has no camera, and in part on an iPhone 16
-Pro. Lines marked *to check* are expectations, to be replaced by what a device shows.
+**Status:** built, and tried on an iPhone 16 Pro and an 11-inch iPad Pro (M5). Lines marked
+*to check* are expectations, to be replaced by what a device shows.
 
 ## What it does
 
@@ -39,8 +39,8 @@ will hold, with black bars where the shapes differ.
   opened as the LiDAR camera, which is the same lens with depth beside it.
 - **12 megapixels**, 4032×3024, whatever larger size is offered: enough for the tools that
   read the photos. It is set on the output before the session starts and again on each
-  capture's settings, where the default is the smallest. The LiDAR camera of an iPhone 16 Pro
-  offers it, and 24 and 48 megapixels as well. *To check:* that an iPad's offers it.
+  capture's settings, where the default is the smallest. The LiDAR camera of the iPhone
+  offers 24 and 48 megapixels as well, and that of the iPad only this.
 - **Quality before speed**, on the output and on each capture.
 - **Starting, stopping and taking photos** happen on one serial queue. An interruption is
   shown with its reason and disables the shutter. The camera runs only while the app is on
@@ -60,9 +60,10 @@ reading, the median of a small square there, in metres.
 
 - **A photo gets what the depth map nearest its own timestamp said**, of those no more than
   0.35 s before it or 0.1 s after, when the camera may already have been lowered.
-  On an iPhone 16 Pro the photo is taken about 0.14 s after the shutter press and the nearest
-  map is from the press itself, as if depth paused for the photo. The photo arrives nearly a
-  second later, so the latest map by then could be of something else.
+  Both devices take the photo about 0.15 s after the shutter press. On the iPhone the nearest
+  map is from the press itself, as if depth paused for the photo; on the iPad it is from one
+  frame before the photo. The photo arrives up to a second later, so the latest map by then
+  could be of something else.
 - **No reading, no distance.** The photo is taken and saved all the same, without one in its
   name or metadata. The stream's own filter is off, because it fills holes by interpolating,
   and a square that is mostly holes gives no reading. A photo taken at such a moment has no
@@ -71,8 +72,9 @@ reading, the median of a small square there, in metres.
   name it is in inches, to a tenth.
 - **Accuracy** is the scanner's own, and the app corrects nothing. A reading of 6.3 inches
   agreed with the size of a playing card in the same photo, which gives 6.0 to 6.3.
-- *To check:* how far the map is from the photo in dim light and on an iPad. The log has the
-  time between the two for every photo.
+- **In dim light** the iPhone still measures: with the lights off, a monitor on and some light
+  from outside the room, all four photos taken had a distance, at 1/30 s. The log has the time
+  between each photo and its map.
 
 ### Which way is up
 
@@ -180,7 +182,6 @@ writes a summary that is committed, in place of CI.
 
 - **The camera**, on an iPhone and an iPad: photo sizes, which way is up in every grip and
   straight down, the hardware buttons, and the iPad's rotation and windows.
-- **The distance**: whether there is one, in dim light and on an iPad.
 - **Folders**: an iCloud Drive folder reaching the Mac, access revoked in Settings, and no
   network.
 
