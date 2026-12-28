@@ -13,7 +13,8 @@ several things below.
 ## The screen
 
 - **Folder name.** Tapping it lists the remembered folders, to switch between them or add
-  one. Two folders with the same name are told apart by their parent's.
+  one. Two folders with the same name are told apart by their parent's. The menu ends with
+  the privacy policy, which the App Store wants linked in the app.
 - **Status line.** The last save, or what went wrong, with a button when there is something
   to do about it. What has just gone wrong is told until the next thing is tried; photos
   still waiting for their folder are told of for as long as they wait.
@@ -38,7 +39,7 @@ will hold, with black bars where the shapes differ.
 - **The 1x wide camera**, with the `.photo` preset. Where there is a LiDAR scanner it is
   opened as the LiDAR camera, which is the same lens with depth beside it.
 - **12 megapixels**, 4032×3024, whatever larger size is offered: enough for the tools that
-  read the photos. It is set on the output before the session starts and again on each
+  read the photos. A camera that has less, as in some older iPads, gives its largest. It is set on the output before the session starts and again on each
   capture's settings, where the default is the smallest. The LiDAR camera of the iPhone
   offers 24 and 48 megapixels as well, and that of the iPad only this.
 - **Quality before speed**, on the output and on each capture.

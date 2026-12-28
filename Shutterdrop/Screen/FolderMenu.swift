@@ -5,8 +5,12 @@
 
 import SwiftUI
 
-/// The name of the folder photos go to, and the menu to choose, add or forget one.
+/// The name of the folder photos go to, and the menu to choose, add or forget one. The
+/// privacy policy is at its end, because the App Store asks for it in the app and this is the
+/// only menu.
 struct FolderMenu: View {
+  private static let privacyPolicy = URL(string: "https://sidekickr.com/shutterdrop/privacy.html")
+
   let state: CameraScreenState
 
   private var folders: FolderStore { state.folders }
@@ -57,6 +61,16 @@ struct FolderMenu: View {
             Text("Forget a folder", comment: "A list of folders to take off the menu; nothing in them is deleted")
           } icon: {
             Image(systemName: "folder.badge.minus")
+          }
+        }
+      }
+      if let policy = Self.privacyPolicy {
+        Divider()
+        Link(destination: policy) {
+          Label {
+            Text("Privacy Policy", comment: "Opens the app's privacy policy in the browser")
+          } icon: {
+            Image(systemName: "hand.raised")
           }
         }
       }

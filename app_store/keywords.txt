@@ -1,1 +1,1 @@
-photo,folder,lidar,distance,measure,jpeg,exif,timestamp,filename,project,dataset,inspection,sync
+photo,files,lidar,distance,measure,jpeg,exif,timestamp,filename,project,dataset,inspection,sync

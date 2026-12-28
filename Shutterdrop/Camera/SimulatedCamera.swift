@@ -14,7 +14,7 @@ import UIKit
 /// have been.
 ///
 /// Launched with `-simulatedPicture <path>`, it shows that picture in place of the card, for
-/// screenshots.
+/// screenshots. The picture is upright and three wide to four high, as a photo is.
 final class SimulatedCamera: PhotoCamera {
   var onEvent: (@MainActor (CameraEvent) -> Void)?
   let hasTorch = true
