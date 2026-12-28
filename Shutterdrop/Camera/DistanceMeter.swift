@@ -39,9 +39,11 @@ nonisolated final class DistanceMeter: NSObject, @unchecked Sendable {
   func distance(at time: CMTime) -> Distance? {
     guard time.isNumeric else { return nil }
     let (distance, gap) = readings.withLock { ($0.distance(at: time.seconds), $0.gap(at: time.seconds)) }
-    // A gap of more than moments would mean that the two are timed by different clocks.
+    // The gap is a few frames. When there is no distance, a gap within what is allowed means
+    // that none was measured, and a longer one that no map was near enough.
+    let age = String(format: "%.3f s", CMClock.hostTimeClock.time.seconds - time.seconds)
     let nearest = gap.map { String(format: "%+.3f s", $0) } ?? "no map"
-    log.notice("[distance] photo=\(distance?.fileNamePart ?? "none", privacy: .public) nearest map=\(nearest, privacy: .public)")
+    log.notice("[distance] photo=\(distance?.fileNamePart ?? "none", privacy: .public) taken=\(age, privacy: .public) ago nearest map=\(nearest, privacy: .public)")
     return distance
   }
 }

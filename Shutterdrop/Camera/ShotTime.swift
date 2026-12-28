@@ -6,7 +6,7 @@
 import Foundation
 
 /// The moment the shutter was pressed, to the millisecond, in the time zone the device was
-/// in: what a photo's name starts with, and its metadata's time when the camera gives none.
+/// in: what a photo's name starts with, and the time its metadata says it was taken.
 nonisolated struct ShotTime: Equatable, Sendable {
   let milliseconds: Int64
   let timeZone: TimeZone

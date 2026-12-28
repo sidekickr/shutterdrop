@@ -1,7 +1,7 @@
 # Shutterdrop: design
 
-**Status:** built, and tried on the simulator, which has no camera. Lines marked *to check*
-are expectations, to be replaced by what a device shows.
+**Status:** built, tried on the simulator, which has no camera, and in part on an iPhone 16
+Pro. Lines marked *to check* are expectations, to be replaced by what a device shows.
 
 ## What it does
 
@@ -21,7 +21,8 @@ several things below.
   that has it, through `onCameraCaptureEvent`. The hardware buttons go back to the system
   whenever the camera can't be used or the folder picker is open, so they never go dead. In
   the short wait between two photos the app keeps them and ignores the press, which would
-  otherwise change the volume.
+  otherwise change the volume. The on-screen button is dimmed whenever a press would do
+  nothing, that wait included.
 - **Distance.** How far away the middle of the picture is, in inches, beside the shutter. A
   dash when it can't be measured, or when no reading has come for a second, and nothing at all
   on a device without a LiDAR scanner.
@@ -38,8 +39,8 @@ will hold, with black bars where the shapes differ.
   opened as the LiDAR camera, which is the same lens with depth beside it.
 - **12 megapixels**, 4032×3024, whatever larger size is offered: enough for the tools that
   read the photos. It is set on the output before the session starts and again on each
-  capture's settings, where the default is the smallest. *To check:* that the LiDAR camera
-  offers it, on an iPhone and an iPad.
+  capture's settings, where the default is the smallest. The LiDAR camera of an iPhone 16 Pro
+  offers it, and 24 and 48 megapixels as well. *To check:* that an iPad's offers it.
 - **Quality before speed**, on the output and on each capture.
 - **Starting, stopping and taking photos** happen on one serial queue. An interruption is
   shown with its reason and disables the shutter. The camera runs only while the app is on
@@ -57,18 +58,21 @@ will hold, with black bars where the shapes differ.
 The LiDAR camera streams depth whose middle is the picture's middle. Each depth map gives one
 reading, the median of a small square there, in metres.
 
-- **A photo gets what the depth map nearest its own timestamp said**, within a tenth of a
-  second. The photo arrives some time after it was taken, when the camera may be pointing
-  elsewhere, so the latest map would be the wrong one.
+- **A photo gets what the depth map nearest its own timestamp said**, of those no more than
+  0.35 s before it or 0.1 s after, when the camera may already have been lowered.
+  On an iPhone 16 Pro the photo is taken about 0.14 s after the shutter press and the nearest
+  map is from the press itself, as if depth paused for the photo. The photo arrives nearly a
+  second later, so the latest map by then could be of something else.
 - **No reading, no distance.** The photo is taken and saved all the same, without one in its
   name or metadata. The stream's own filter is off, because it fills holes by interpolating,
   and a square that is mostly holes gives no reading. A photo taken at such a moment has no
   distance, even when one was measured just before.
 - **In the file** it is Exif's `SubjectDistance`, in metres as the standard has it. In the
   name it is in inches, to a tenth.
-- *To check:* its accuracy against a tape measure at 7, 12 and 18 inches, since others report
-  LiDAR reading wrong up close; and that depth keeps coming while a photo is taken, on the
-  same clock as the photo. The log has the time between the two for every photo.
+- **Accuracy** is the scanner's own, and the app corrects nothing. A reading of 6.3 inches
+  agreed with the size of a playing card in the same photo, which gives 6.0 to 6.3.
+- *To check:* how far the map is from the photo in dim light and on an iPad. The log has the
+  time between the two for every photo.
 
 ### Which way is up
 
@@ -85,8 +89,10 @@ reading, the median of a small square there, in metres.
 ### The JPEG
 
 The photo is captured uncompressed, turned, converted to sRGB and encoded once, at quality
-0.95. The capture metadata is kept, with the orientation tag set to 1. The time the photo was
-taken is in it to the millisecond (`DateTimeOriginal`, `SubSecTimeOriginal`).
+0.95. The capture metadata is kept, with the orientation tag set to 1. The time of the shutter
+press is in it to the millisecond (`DateTimeOriginal`, `SubSecTimeOriginal`), the same as in
+the name. The camera's own time is not used: on an iPhone 16 Pro it was when the photo was
+ready, about a second later.
 
 - **The pixels are turned** because a photo output only records its angle in the orientation
   tag. OpenCV applies that tag and Pillow ignores it, so one file would be read two ways up.
@@ -174,7 +180,7 @@ writes a summary that is committed, in place of CI.
 
 - **The camera**, on an iPhone and an iPad: photo sizes, which way is up in every grip and
   straight down, the hardware buttons, and the iPad's rotation and windows.
-- **The distance**: whether there is one, and how true it is.
+- **The distance**: whether there is one, in dim light and on an iPad.
 - **Folders**: an iCloud Drive folder reaching the Mac, access revoked in Settings, and no
   network.
 

@@ -50,8 +50,9 @@ nonisolated struct UprightJPEG {
     return data as Data
   }
 
-  /// The camera's metadata made true of the turned picture: upright, its new size, sRGB. A
-  /// time is added only where the camera wrote none, since the camera's is the exposure's.
+  /// The camera's metadata made true of the turned picture: upright, its new size, sRGB. The
+  /// time it was taken is the shutter's: the one the camera writes is when the photo was ready,
+  /// about a second later.
   func uprightMetadata(width: Int, height: Int) -> [String: Any] {
     var metadata = metadata
     metadata[kCGImagePropertyOrientation as String] = CGImagePropertyOrientation.up.rawValue
@@ -70,11 +71,9 @@ nonisolated struct UprightJPEG {
     exif[kCGImagePropertyExifPixelXDimension as String] = width
     exif[kCGImagePropertyExifPixelYDimension as String] = height
     exif[kCGImagePropertyExifColorSpace as String] = 1
-    if exif[kCGImagePropertyExifDateTimeOriginal as String] == nil {
-      exif[kCGImagePropertyExifDateTimeOriginal as String] = time.exifDate
-      exif[kCGImagePropertyExifSubsecTimeOriginal as String] = time.thousandths
-      exif[kCGImagePropertyExifOffsetTimeOriginal as String] = time.exifOffset
-    }
+    exif[kCGImagePropertyExifDateTimeOriginal as String] = time.exifDate
+    exif[kCGImagePropertyExifSubsecTimeOriginal as String] = time.thousandths
+    exif[kCGImagePropertyExifOffsetTimeOriginal as String] = time.exifOffset
     // Only ever a distance that was measured, to the millimetre.
     exif[kCGImagePropertyExifSubjectDistance as String] = distance.map {
       ($0.meters * 1000).rounded() / 1000

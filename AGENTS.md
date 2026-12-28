@@ -25,7 +25,10 @@ describes.
   Xcode state. `.gitignore` covers them; don't force one in. The bundle ID and the team ID
   are identifiers, not secrets, and are committed.
 - Commits here use the owner's GitHub no-reply address, set in this clone's git config. Set
-  it again in a new clone.
+  it again in a new clone. A merge made on GitHub ignores that setting, and carries the
+  account's own address unless the account keeps its addresses private. Merge with
+  `gh pr merge --merge --author-email` and the no-reply one: GitHub refuses rather than use
+  the other.
 - Test images are made in code. A real photo is not added without asking.
 
 ## Logging
