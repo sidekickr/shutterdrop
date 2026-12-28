@@ -1,6 +1,9 @@
 # macOS
 .DS_Store
 
+# Scratch: screenshots and the like, dropped in to look at
+/tmp/
+
 # Xcode: personal state and build products
 xcuserdata/
 build/
