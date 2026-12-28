@@ -19,6 +19,9 @@ final class CameraScreenState {
   private(set) var isShutterClosed = false
   private(set) var isTorchOn = false
   private(set) var hasTorch = false
+  private(set) var measuresDistance = false
+  /// To the middle of the picture, while it can be measured.
+  private(set) var distance: Distance?
   /// What the camera sees, once there is one.
   private(set) var preview: UIView?
   var isPickingFolder = false
@@ -40,6 +43,7 @@ final class CameraScreenState {
   @ObservationIgnored private let kept: KeptPhotos
   @ObservationIgnored private let saver: PhotoSaver
   @ObservationIgnored private var isActive = false
+  @ObservationIgnored private var distanceExpiry: Task<Void, any Error>?
   @ObservationIgnored private let log = Logger(category: "save")
   @ObservationIgnored private let folderLog = Logger(category: "folders")
 
@@ -62,7 +66,7 @@ final class CameraScreenState {
     }
     #else
     return CameraScreenState(folders: folders, kept: kept, access: .device) {
-      try CameraSession(device: CameraSession.wideBackCamera)
+      try CameraSession(device: CameraSession.backCamera)
     }
     #endif
   }
@@ -125,6 +129,7 @@ final class CameraScreenState {
   func deactivate() {
     isActive = false
     putOutTorch()
+    show(nil)
     if !isTakingPhoto { device?.stop() }
   }
 
@@ -154,6 +159,7 @@ final class CameraScreenState {
         self.device = device
       }
       hasTorch = device.hasTorch
+      measuresDistance = device.measuresDistance
       device.start()
     } catch {
       camera = .failed(error.localizedDescription)
@@ -172,12 +178,30 @@ final class CameraScreenState {
       if reason == nil, case .interrupted = camera { return }
       camera = .interrupted(Self.words(for: reason))
       putOutTorch()
+      show(nil)
     case .failed(let reason):
       camera = .failed(reason)
       putOutTorch()
+      show(nil)
     case .torch(let isOn):
       if isTorchOn != isOn { isTorchOn = isOn }
+    case .distance(let distance):
+      // One may still be on its way when the camera stops.
+      if camera == .running { show(distance) }
     }
+  }
+
+  /// Shows a distance, when it differs from the last by enough to be seen, for as long as
+  /// others follow it: the camera sends several a second, and one left standing would be old.
+  private func show(_ distance: Distance?) {
+    distanceExpiry?.cancel()
+    distanceExpiry = distance == nil ? nil : Task { [weak self] in
+      try await Task.sleep(for: .seconds(1))
+      // Another may have come between the sleep's end and now.
+      try Task.checkCancellation()
+      self?.show(nil)
+    }
+    if self.distance?.fileNamePart != distance?.fileNamePart { self.distance = distance }
   }
 
   /// Starts the camera again after it failed.
@@ -216,9 +240,9 @@ final class CameraScreenState {
     Task {
       await BackgroundTime.during("Saving a photo") {
         do {
-          let jpeg = try await device.capturePhoto(at: time) { self.closeShutter() }
+          let photo = try await device.capturePhoto(at: time) { self.closeShutter() }
           finishTaking()
-          await save(jpeg, at: time, for: folder)
+          await save(photo, for: folder)
         } catch {
           latest = .notTaken(reason: error.localizedDescription)
           finishTaking()
@@ -248,15 +272,15 @@ final class CameraScreenState {
 
   // MARK: - Saving
 
-  private func save(_ jpeg: Data, at time: ShotTime, for folder: SaveFolder?) async {
+  private func save(_ photo: Photo, for folder: SaveFolder?) async {
     // The folder may have been forgotten, or found again, since the shutter was pressed.
     let folder = folder.flatMap { taken in folders.folders.first { $0.id == taken.id } }
     let file: URL
     do {
-      file = try await kept.keep(jpeg, at: time, for: folder)
+      file = try await kept.keep(photo, for: folder)
     } catch {
       log.error("[save] not written: \((error as NSError).domain, privacy: .public) \((error as NSError).code, privacy: .public)")
-      unwritten.append(UnwrittenPhoto(jpeg: jpeg, time: time, folder: folder,
+      unwritten.append(UnwrittenPhoto(photo: photo, folder: folder,
                                       reason: error.localizedDescription))
       return
     }
@@ -311,10 +335,10 @@ final class CameraScreenState {
   /// Tries again with everything that has not been saved.
   func retry() async {
     clearTrouble()
-    let photos = unwritten
+    let waiting = unwritten
     unwritten = []
-    for photo in photos {
-      await save(photo.jpeg, at: photo.time, for: photo.folder)
+    for unwritten in waiting {
+      await save(unwritten.photo, for: unwritten.folder)
     }
     await deliverAll()
   }

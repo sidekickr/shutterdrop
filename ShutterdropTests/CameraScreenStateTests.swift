@@ -51,6 +51,49 @@ import Testing
     #expect(names(in: documents).isEmpty)
   }
 
+  /// The distance in the name is the photo's own, not the one on the screen.
+  @Test func aPhotosNameHasItsDistance() async throws {
+    camera.distance = Distance(meters: 0.2845)
+    let state = await activeState()
+    camera.onEvent?(.distance(Distance(meters: 1)))
+    state.takePhoto()
+    try await eventually("the photo is saved") { isSaved(state.notice, in: nil) }
+    #expect(try #require(names(in: documents).first).hasSuffix("_11.2in.jpg"))
+  }
+
+  @Test func theDistanceIsShownWhileTheCameraRuns() async {
+    let state = await activeState()
+    #expect(state.measuresDistance && state.distance == nil)
+    let near = Distance(meters: 0.2)
+    camera.onEvent?(.distance(near))
+    #expect(state.distance == near)
+    camera.onEvent?(.distance(nil))
+    #expect(state.distance == nil)
+
+    // One that arrives after the camera has stopped is not shown either.
+    for stop in [CameraEvent.interrupted(nil), .failed("why")] {
+      camera.onEvent?(.running)
+      camera.onEvent?(.distance(near))
+      #expect(state.distance == near)
+      camera.onEvent?(stop)
+      #expect(state.distance == nil)
+      camera.onEvent?(.distance(near))
+      #expect(state.distance == nil)
+    }
+    camera.onEvent?(.running)
+    camera.onEvent?(.distance(near))
+    state.deactivate()
+    #expect(state.distance == nil)
+  }
+
+  /// The camera sends several a second, so one that nothing follows is out of date.
+  @Test func aDistanceThatNothingFollowsIsTakenAway() async throws {
+    let state = await activeState()
+    camera.onEvent?(.distance(Distance(meters: 0.2)))
+    #expect(state.distance != nil)
+    try await eventually("the distance is gone") { state.distance == nil }
+  }
+
   @Test func withNoFolderAPhotoStaysInTheAppsOwn() async throws {
     let state = await activeState()
     state.takePhoto()

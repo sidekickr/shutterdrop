@@ -2,7 +2,8 @@
 
 An iPhone and iPad camera that saves photos straight to a folder in the Files app. Pick a
 folder once, in iCloud Drive or on the device, and every photo lands there as an upright
-JPEG named by the moment it was taken.
+JPEG named by the moment it was taken. On a device with a LiDAR scanner the name and the
+metadata also hold the distance to the middle of the picture.
 
 It is for shooting photos that go into a project rather than a photo library: with a folder
 in iCloud Drive they sync to a Mac, ready for whatever reads them next.

@@ -98,7 +98,7 @@ import Testing
   @Test(arguments: [CGImagePropertyOrientation.up, .right, .down, .left])
   func thePixelsComeOutUpright(orientation: CGImagePropertyOrientation) throws {
     let jpeg = try UprightJPEG(pixels: pixels(needing: orientation), orientation: orientation,
-                               metadata: [:], time: time).data()
+                               metadata: [:], time: time, distance: nil).data()
     let photo = try decode(jpeg)
     #expect(photo.size == CGSize(width: 60, height: 40))
     #expect(corner(photo.at(8, 6)) == .red)
@@ -125,7 +125,7 @@ import Testing
       .components).prefix(3).map { Int(($0 * 255).rounded()) }
     let scene = CIImage(color: color).cropped(to: CGRect(x: 0, y: 0, width: 32, height: 32))
     let jpeg = try UprightJPEG(pixels: buffer(of: scene, colorSpace: CGColorSpace.displayP3),
-                               orientation: .up, metadata: [:], time: time).data()
+                               orientation: .up, metadata: [:], time: time, distance: nil).data()
     let photo = try decode(jpeg)
     for (got, wanted) in zip(photo.at(16, 16), expected) {
       #expect(abs(got - wanted) <= 3, "\(photo.at(16, 16)) is not \(expected)")
@@ -150,7 +150,7 @@ import Testing
       ],
     ]
     let jpeg = try UprightJPEG(pixels: pixels(needing: .right), orientation: .right,
-                               metadata: metadata, time: time).data()
+                               metadata: metadata, time: time, distance: nil).data()
     let properties = try decode(jpeg).properties
     let exif = try #require(properties[kCGImagePropertyExifDictionary as String] as? [String: Any])
     let tiff = try #require(properties[kCGImagePropertyTIFFDictionary as String] as? [String: Any])
@@ -164,10 +164,25 @@ import Testing
     #expect(tiff[kCGImagePropertyTIFFOrientation as String] as? Int == 1)
   }
 
+  /// The distance is in the standard field, in metres; without one there is no field, whatever
+  /// the camera wrote.
+  @Test(arguments: [Distance(meters: 0.28449), nil])
+  func theDistanceIsInTheMetadata(distance: Distance?) throws {
+    let metadata: [String: Any] = [
+      kCGImagePropertyExifDictionary as String: [kCGImagePropertyExifSubjectDistance as String: 7.0]
+    ]
+    let jpeg = try UprightJPEG(pixels: pixels(needing: .up), orientation: .up, metadata: metadata,
+                               time: time, distance: distance).data()
+    let exif = try #require(try decode(jpeg).properties[kCGImagePropertyExifDictionary as String]
+                            as? [String: Any])
+    let written = exif[kCGImagePropertyExifSubjectDistance as String] as? Double
+    #expect(written == (distance == nil ? nil : 0.284))
+  }
+
   /// Without a time from the camera, the shutter's is written.
   @Test func aMissingTimeIsTheShutters() throws {
     let jpeg = try UprightJPEG(pixels: pixels(needing: .up), orientation: .up, metadata: [:],
-                               time: time).data()
+                               time: time, distance: nil).data()
     let exif = try #require(try decode(jpeg).properties[kCGImagePropertyExifDictionary as String]
                             as? [String: Any])
     #expect(exif[kCGImagePropertyExifDateTimeOriginal as String] as? String == "2026:12:28 13:24:00")

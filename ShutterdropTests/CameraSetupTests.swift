@@ -11,13 +11,17 @@ import UIKit
 @testable import Shutterdrop
 
 @Suite struct CameraSetupTests {
-  /// The largest by its pixels, wherever it is in the list.
-  @Test func theLargestPhotoIsChosen() {
+  /// Twelve megapixels, wherever it is in the list, or the nearest there is.
+  @Test func aTwelveMegapixelPhotoIsChosen() {
     let sizes = [CMVideoDimensions(width: 4032, height: 3024),
                  CMVideoDimensions(width: 8064, height: 6048),
                  CMVideoDimensions(width: 5712, height: 4284)]
-    #expect(CameraSession.largest(of: sizes)?.width == 8064)
-    #expect(CameraSession.largest(of: []) == nil)
+    #expect(CameraSession.photoSize(from: sizes)?.width == 4032)
+    #expect(CameraSession.photoSize(from: sizes.reversed())?.width == 4032)
+    #expect(CameraSession.photoSize(from: [sizes[1], sizes[2]])?.width == 5712)
+    #expect(CameraSession.photoSize(from: [CMVideoDimensions(width: 1920, height: 1440),
+                                           CMVideoDimensions(width: 3264, height: 2448)])?.width == 3264)
+    #expect(CameraSession.photoSize(from: []) == nil)
   }
 
   /// The camera's own format before BGRA, and either before one the app does not know.

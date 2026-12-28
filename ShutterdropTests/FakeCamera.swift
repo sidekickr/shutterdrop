@@ -10,11 +10,14 @@ import UIKit
 final class FakeCamera: PhotoCamera {
   var onEvent: (@MainActor (CameraEvent) -> Void)?
   var hasTorch = true
+  let measuresDistance = true
   var torchError: (any Error)?
   private(set) var isRunning = false
   private(set) var isTorchOn = false
   /// What each photo will be, or why there is none.
   var photo: Result<Data, any Error> = .success(Data("photo".utf8))
+  /// How far away each photo was taken from.
+  var distance: Distance?
   /// Set to hold a photo back until `finishPhoto()`.
   var holdsPhotos = false
   private(set) var photosAsked = 0
@@ -36,11 +39,11 @@ final class FakeCamera: PhotoCamera {
   }
 
   func capturePhoto(at time: ShotTime,
-                    willCapture: @escaping @MainActor @Sendable () -> Void) async throws -> Data {
+                    willCapture: @escaping @MainActor @Sendable () -> Void) async throws -> Photo {
     photosAsked += 1
     willCapture()
     if holdsPhotos { await withCheckedContinuation { held = $0 } }
-    return try photo.get()
+    return Photo(jpeg: try photo.get(), time: time, distance: distance)
   }
 
   func finishPhoto() {

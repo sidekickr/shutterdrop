@@ -6,8 +6,9 @@ are expectations, to be replaced by what a device shows.
 ## What it does
 
 One screen: a camera preview, a shutter, a torch button and the name of the folder photos go
-to. Each photo is saved to that folder as a full-resolution JPEG. The photos feed image
-tools on a Mac, which decides several things below.
+to. Each photo is saved to that folder as a 12-megapixel JPEG, with the distance it was taken
+from where the device can measure it. The photos feed image tools on a Mac, which decides
+several things below.
 
 ## The screen
 
@@ -21,6 +22,9 @@ tools on a Mac, which decides several things below.
   whenever the camera can't be used or the folder picker is open, so they never go dead. In
   the short wait between two photos the app keeps them and ignores the press, which would
   otherwise change the volume.
+- **Distance.** How far away the middle of the picture is, in inches, beside the shutter. A
+  dash when it can't be measured, or when no reading has come for a second, and nothing at all
+  on a device without a LiDAR scanner.
 - **No camera access** has its own screen, with the way to Settings.
 
 On the iPhone the interface stays portrait. On the iPad it turns with the device, with the
@@ -30,10 +34,12 @@ will hold, with black bars where the shapes differ.
 
 ## The camera
 
-- **The 1x wide camera**, with the `.photo` preset.
-- **The largest photo size the format offers**, set on the output before the session starts
-  and again on each capture's settings, where the default is the smallest. *To check:* 48 MP
-  on an iPhone 16 Pro, 12 MP on an iPad Pro.
+- **The 1x wide camera**, with the `.photo` preset. Where there is a LiDAR scanner it is
+  opened as the LiDAR camera, which is the same lens with depth beside it.
+- **12 megapixels**, 4032×3024, whatever larger size is offered: enough for the tools that
+  read the photos. It is set on the output before the session starts and again on each
+  capture's settings, where the default is the smallest. *To check:* that the LiDAR camera
+  offers it, on an iPhone and an iPad.
 - **Quality before speed**, on the output and on each capture.
 - **Starting, stopping and taking photos** happen on one serial queue. An interruption is
   shown with its reason and disables the shutter. The camera runs only while the app is on
@@ -45,6 +51,24 @@ will hold, with black bars where the shapes differ.
 - **A photo that never arrives** is given up on after 30 seconds, so the shutter can't stay
   dead.
 - **Beside another app on the iPad**, the camera keeps running where the system says it can.
+
+### The distance
+
+The LiDAR camera streams depth whose middle is the picture's middle. Each depth map gives one
+reading, the median of a small square there, in metres.
+
+- **A photo gets what the depth map nearest its own timestamp said**, within a tenth of a
+  second. The photo arrives some time after it was taken, when the camera may be pointing
+  elsewhere, so the latest map would be the wrong one.
+- **No reading, no distance.** The photo is taken and saved all the same, without one in its
+  name or metadata. The stream's own filter is off, because it fills holes by interpolating,
+  and a square that is mostly holes gives no reading. A photo taken at such a moment has no
+  distance, even when one was measured just before.
+- **In the file** it is Exif's `SubjectDistance`, in metres as the standard has it. In the
+  name it is in inches, to a tenth.
+- *To check:* its accuracy against a tape measure at 7, 12 and 18 inches, since others report
+  LiDAR reading wrong up close; and that depth keeps coming while a photo is taken, on the
+  same clock as the photo. The log has the time between the two for every photo.
 
 ### Which way is up
 
@@ -103,7 +127,8 @@ A photo is therefore always on disk somewhere the user can reach.
 - **Forgetting a folder** takes it off the menu and touches nothing in it. Photos still
   waiting for it move to Documents, and any left behind are found when
   the app next comes to the screen.
-- **Names** are the local time of the shutter press, `yyyyMMdd_HHmmss_SSS.jpg`. An existing
+- **Names** are the local time of the shutter press and the distance,
+  `yyyyMMdd_HHmmss_SSS_11.2in.jpg`, or the time alone when there is no distance. An existing
   file is never overwritten: the new one gets a suffix, `_2` and up.
 - **"Saved" means in the folder.** Uploading to iCloud is the system's, and may come later.
 
@@ -122,7 +147,10 @@ One Xcode project, no packages. Swift 6 language mode, iOS 26.0, iPhone and iPad
 | | `CameraEvent`, `CameraSessionError`, `CameraAccess` | What happens to it, why it fails, and the user's permission |
 | | `CameraPreview`, `CameraPreviewView` | The preview layer, and both angles |
 | | `PhotoCapture` | One shot, from request to JPEG |
-| | `ShotTime` | When it was taken: its name, and its time in the metadata |
+| | `Photo` | What a shot gives: the JPEG, its time and distance, and its name |
+| | `ShotTime` | When it was taken, in the name and in the metadata |
+| | `DistanceMeter` | The depth stream: a reading from each map |
+| | `Distance`, `DistanceReadings` | One reading, and which of the latest belongs to a photo |
 | | `UprightJPEG` | Turning, colour and encoding |
 | | `SimulatedCamera` | A test card in place of a camera, on the simulator only |
 | `Saving` | `SaveFolder` | One remembered folder: its bookmark and its names |
@@ -133,18 +161,20 @@ One Xcode project, no packages. Swift 6 language mode, iOS 26.0, iPhone and iPad
 | `Screen` | `CameraScreen` | The screen and its two layouts |
 | | `CameraScreenState` | What the screen shows, and the path from shutter to folder |
 | | `ScreenNotice`, `NoticeLine` | What the status line says, and the line |
-| | `ShutterButton`, `FolderMenu`, `CameraMessage` | Its other pieces |
+| | `ShutterButton`, `DistanceReadout`, `FolderMenu`, `CameraMessage` | Its other pieces |
 | | `CameraDeniedScreen` | No camera access |
 
 **Tests** cover names and collisions, folders remembered and renewed, a failed copy keeping
-its photo, a retry going to the right folder, the pixels of a JPEG turned at all four angles,
-and the screen's path from shutter to folder with a camera the test controls.
-`scripts/baseline.sh` runs them and writes a summary that is committed, in place of CI.
+its photo, a retry going to the right folder, the pixels of a JPEG turned at all four
+angles, the distance read from a depth map and matched to a photo, and the screen's path
+from shutter to folder with a camera the test controls. `scripts/baseline.sh` runs them and
+writes a summary that is committed, in place of CI.
 
 ## What only a device can show
 
 - **The camera**, on an iPhone and an iPad: photo sizes, which way is up in every grip and
   straight down, the hardware buttons, and the iPad's rotation and windows.
+- **The distance**: whether there is one, and how true it is.
 - **Folders**: an iCloud Drive folder reaching the Mac, access revoked in Settings, and no
   network.
 
