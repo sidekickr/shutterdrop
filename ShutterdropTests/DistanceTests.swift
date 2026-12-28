@@ -70,8 +70,8 @@ import Testing
   }
 
   /// No map comes with the photo itself: the nearest is five frames before it, at thirty frames
-  /// a second or at the ten of a dim room.
-  @Test(arguments: [0.167, 0.5])
+  /// a second or at fifteen.
+  @Test(arguments: [0.167, 0.334])
   func aPhotoGetsTheReadingFromJustBeforeIt(gap: TimeInterval) {
     var readings = DistanceReadings()
     readings.add(Distance(meters: 0.1), at: 10 - 0.033)
@@ -80,13 +80,23 @@ import Testing
     #expect(readings.distance(at: 10 + gap) == Distance(meters: 0.2))
   }
 
+  /// The camera is lowered once the photo is taken, and depth comes back only then: nearer in
+  /// time than the last map before the photo, but not the photo's.
+  @Test(arguments: [(0.3, Distance(meters: 0.2)), (0.45, nil)] as [(TimeInterval, Distance?)])
+  func aReadingFromAfterThePhotoIsNotItsDistance(gap: TimeInterval, expected: Distance?) {
+    var readings = DistanceReadings()
+    readings.add(Distance(meters: 0.2), at: 10)
+    readings.add(Distance(meters: 0.9), at: 10 + gap + 0.2)
+    #expect(readings.distance(at: 10 + gap) == expected)
+  }
+
   /// None is better than one from another moment.
   @Test func aReadingFromAnotherMomentIsNotThePhotos() {
     var readings = DistanceReadings()
     #expect(readings.distance(at: 10) == nil)
     readings.add(Distance(meters: 0.1), at: 10)
-    #expect(readings.distance(at: 10.6) == nil)
-    #expect(readings.distance(at: 9.4) == nil)
+    #expect(readings.distance(at: 10.4) == nil)
+    #expect(readings.distance(at: 9.85) == nil)
   }
 
   /// A map with no distance speaks for its moment as much as any other.

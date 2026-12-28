@@ -39,6 +39,7 @@ passed   Shutterdrop / ShutterdropTests / DistanceTests / aMapThatCantBeReadIsNo
 passed   Shutterdrop / ShutterdropTests / DistanceTests / aPhotoGetsTheReadingFromJustBeforeIt(gap:)
 passed   Shutterdrop / ShutterdropTests / DistanceTests / aPhotoTakenWhenNothingWasMeasuredHasNoDistance()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / aPhotosNameEndsWithItsDistance()
+passed   Shutterdrop / ShutterdropTests / DistanceTests / aReadingFromAfterThePhotoIsNotItsDistance(gap:expected:)
 passed   Shutterdrop / ShutterdropTests / DistanceTests / aReadingFromAnotherMomentIsNotThePhotos()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / mostlyHolesIsNoDistance(hole:)
 passed   Shutterdrop / ShutterdropTests / DistanceTests / readingsAreKeptForAWhile()
@@ -86,4 +87,4 @@ passed   Shutterdrop / ShutterdropTests / UprightJPEGTests / theDistanceIsInTheM
 passed   Shutterdrop / ShutterdropTests / UprightJPEGTests / thePixelsComeOutUpright(orientation:)
 passed   Shutterdrop / ShutterdropTests / UprightJPEGTests / wideColourBecomesSRGB()
 
-TOTAL 84 tests, 0 not passed
+TOTAL 85 tests, 0 not passed

@@ -24,7 +24,8 @@ struct ShutterButton: View {
         .scaleEffect(isTakingPhoto ? 0.8 : 1)
         .padding(Self.ringSpace)
         .overlay { Circle().strokeBorder(.white, lineWidth: 3) }
-        .opacity(isEnabled ? 1 : 0.35)
+        // The plain style dims a disabled button by about half as well.
+        .opacity(isEnabled ? 1 : 0.7)
         .animation(.easeOut(duration: 0.15), value: isTakingPhoto)
         .animation(.easeOut(duration: 0.15), value: isEnabled)
         .contentShape(.circle)

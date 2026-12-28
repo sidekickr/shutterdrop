@@ -134,15 +134,15 @@ import Testing
     #expect((photo.properties[kCGImagePropertyProfileName as String] as? String)?.contains("sRGB") == true)
   }
 
-  /// The camera's exposure and time are kept; what turning the picture made untrue is put
-  /// right.
+  /// The camera's exposure is kept. What turning the picture made untrue is put right, and so
+  /// is the time it was taken, which the camera gives as when the photo was ready.
   @Test func theCamerasMetadataIsKept() throws {
     let metadata: [String: Any] = [
       kCGImagePropertyOrientation as String: 6,
       kCGImagePropertyExifDictionary as String: [
         kCGImagePropertyExifExposureTime as String: 0.01,
-        kCGImagePropertyExifDateTimeOriginal as String: "2026:12:28 13:23:59",
-        kCGImagePropertyExifSubsecTimeOriginal as String: "987",
+        kCGImagePropertyExifDateTimeOriginal as String: "2026:12:28 13:24:01",
+        kCGImagePropertyExifSubsecTimeOriginal as String: "362",
       ],
       kCGImagePropertyTIFFDictionary as String: [
         kCGImagePropertyTIFFModel as String: "iPhone 16 Pro",
@@ -155,8 +155,8 @@ import Testing
     let exif = try #require(properties[kCGImagePropertyExifDictionary as String] as? [String: Any])
     let tiff = try #require(properties[kCGImagePropertyTIFFDictionary as String] as? [String: Any])
     #expect(exif[kCGImagePropertyExifExposureTime as String] as? Double == 0.01)
-    #expect(exif[kCGImagePropertyExifDateTimeOriginal as String] as? String == "2026:12:28 13:23:59")
-    #expect(exif[kCGImagePropertyExifSubsecTimeOriginal as String] as? String == "987")
+    #expect(exif[kCGImagePropertyExifDateTimeOriginal as String] as? String == "2026:12:28 13:24:00")
+    #expect(exif[kCGImagePropertyExifSubsecTimeOriginal as String] as? String == "123")
     #expect(exif[kCGImagePropertyExifPixelXDimension as String] as? Int == 60)
     #expect(exif[kCGImagePropertyExifPixelYDimension as String] as? Int == 40)
     #expect(tiff[kCGImagePropertyTIFFModel as String] as? String == "iPhone 16 Pro")

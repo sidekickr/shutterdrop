@@ -1,7 +1,7 @@
 # Shutterdrop: design
 
-**Status:** built, and tried on the simulator, which has no camera. Lines marked *to check*
-are expectations, to be replaced by what a device shows.
+**Status:** built, tried on the simulator, which has no camera, and in part on an iPhone 16
+Pro. Lines marked *to check* are expectations, to be replaced by what a device shows.
 
 ## What it does
 
@@ -58,10 +58,11 @@ will hold, with black bars where the shapes differ.
 The LiDAR camera streams depth whose middle is the picture's middle. Each depth map gives one
 reading, the median of a small square there, in metres.
 
-- **A photo gets what the depth map nearest its own timestamp said**, within half a second.
+- **A photo gets what the depth map nearest its own timestamp said**, if that map came no more
+  than 0.35 s before it or 0.1 s after, when the camera may already have been lowered.
   On an iPhone 16 Pro that map was 0.13 to 0.17 s before the photo, as if depth paused for it,
-  so the distance is the one from just before. The photo itself arrives some time after it was
-  taken, when the camera may be pointing elsewhere, so the latest map could be the wrong one.
+  so the distance is the one from just before. The photo itself arrives about a second after
+  the shutter, so the latest map by then could be of something else.
 - **No reading, no distance.** The photo is taken and saved all the same, without one in its
   name or metadata. The stream's own filter is off, because it fills holes by interpolating,
   and a square that is mostly holes gives no reading. A photo taken at such a moment has no
@@ -87,10 +88,10 @@ reading, the median of a small square there, in metres.
 ### The JPEG
 
 The photo is captured uncompressed, turned, converted to sRGB and encoded once, at quality
-0.95. The capture metadata is kept, with the orientation tag set to 1. The time the photo was
-taken is in it to the millisecond (`DateTimeOriginal`, `SubSecTimeOriginal`). *To check:* on
-an iPhone 16 Pro it was about a second after the shutter, which may be when the photo was
-ready rather than taken. The time in the name is the shutter's.
+0.95. The capture metadata is kept, with the orientation tag set to 1. The time of the shutter
+press is in it to the millisecond (`DateTimeOriginal`, `SubSecTimeOriginal`), the same as in
+the name. The camera's own time is not used: on an iPhone 16 Pro it was when the photo was
+ready, about a second later.
 
 - **The pixels are turned** because a photo output only records its angle in the orientation
   tag. OpenCV applies that tag and Pillow ignores it, so one file would be read two ways up.
