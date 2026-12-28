@@ -21,7 +21,8 @@ several things below.
   that has it, through `onCameraCaptureEvent`. The hardware buttons go back to the system
   whenever the camera can't be used or the folder picker is open, so they never go dead. In
   the short wait between two photos the app keeps them and ignores the press, which would
-  otherwise change the volume.
+  otherwise change the volume. The on-screen button is dimmed whenever a press would do
+  nothing, that wait included.
 - **Distance.** How far away the middle of the picture is, in inches, beside the shutter. A
   dash when it can't be measured, or when no reading has come for a second, and nothing at all
   on a device without a LiDAR scanner.
@@ -38,8 +39,8 @@ will hold, with black bars where the shapes differ.
   opened as the LiDAR camera, which is the same lens with depth beside it.
 - **12 megapixels**, 4032×3024, whatever larger size is offered: enough for the tools that
   read the photos. It is set on the output before the session starts and again on each
-  capture's settings, where the default is the smallest. *To check:* that the LiDAR camera
-  offers it, on an iPhone and an iPad.
+  capture's settings, where the default is the smallest. The LiDAR camera of an iPhone 16 Pro
+  offers it, and 24 and 48 megapixels as well. *To check:* that an iPad's offers it.
 - **Quality before speed**, on the output and on each capture.
 - **Starting, stopping and taking photos** happen on one serial queue. An interruption is
   shown with its reason and disables the shutter. The camera runs only while the app is on
@@ -57,9 +58,10 @@ will hold, with black bars where the shapes differ.
 The LiDAR camera streams depth whose middle is the picture's middle. Each depth map gives one
 reading, the median of a small square there, in metres.
 
-- **A photo gets what the depth map nearest its own timestamp said**, within a tenth of a
-  second. The photo arrives some time after it was taken, when the camera may be pointing
-  elsewhere, so the latest map would be the wrong one.
+- **A photo gets what the depth map nearest its own timestamp said**, within half a second.
+  On an iPhone 16 Pro that map was 0.13 to 0.17 s before the photo, as if depth paused for it,
+  so the distance is the one from just before. The photo itself arrives some time after it was
+  taken, when the camera may be pointing elsewhere, so the latest map could be the wrong one.
 - **No reading, no distance.** The photo is taken and saved all the same, without one in its
   name or metadata. The stream's own filter is off, because it fills holes by interpolating,
   and a square that is mostly holes gives no reading. A photo taken at such a moment has no
@@ -67,8 +69,8 @@ reading, the median of a small square there, in metres.
 - **In the file** it is Exif's `SubjectDistance`, in metres as the standard has it. In the
   name it is in inches, to a tenth.
 - *To check:* its accuracy against a tape measure at 7, 12 and 18 inches, since others report
-  LiDAR reading wrong up close; and that depth keeps coming while a photo is taken, on the
-  same clock as the photo. The log has the time between the two for every photo.
+  LiDAR reading wrong up close; and how far the map is from the photo in dim light and on an
+  iPad. The log has the time between the two for every photo.
 
 ### Which way is up
 
@@ -86,7 +88,9 @@ reading, the median of a small square there, in metres.
 
 The photo is captured uncompressed, turned, converted to sRGB and encoded once, at quality
 0.95. The capture metadata is kept, with the orientation tag set to 1. The time the photo was
-taken is in it to the millisecond (`DateTimeOriginal`, `SubSecTimeOriginal`).
+taken is in it to the millisecond (`DateTimeOriginal`, `SubSecTimeOriginal`). *To check:* on
+an iPhone 16 Pro it was about a second after the shutter, which may be when the photo was
+ready rather than taken. The time in the name is the shutter's.
 
 - **The pixels are turned** because a photo output only records its angle in the orientation
   tag. OpenCV applies that tag and Pillow ignores it, so one file would be read two ways up.

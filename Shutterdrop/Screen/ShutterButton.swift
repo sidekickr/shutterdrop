@@ -5,7 +5,8 @@
 
 import SwiftUI
 
-/// A white disc in a ring, which takes a photo. The disc shrinks while one is being taken.
+/// A white disc in a ring, which takes a photo. It is dimmed whenever a press would do nothing,
+/// and the disc is smaller while a photo is being taken.
 struct ShutterButton: View {
   nonisolated static let discDiameter: CGFloat = 60
   nonisolated static let ringSpace: CGFloat = 7
@@ -23,8 +24,9 @@ struct ShutterButton: View {
         .scaleEffect(isTakingPhoto ? 0.8 : 1)
         .padding(Self.ringSpace)
         .overlay { Circle().strokeBorder(.white, lineWidth: 3) }
-        .opacity(isEnabled || isTakingPhoto ? 1 : 0.35)
+        .opacity(isEnabled ? 1 : 0.35)
         .animation(.easeOut(duration: 0.15), value: isTakingPhoto)
+        .animation(.easeOut(duration: 0.15), value: isEnabled)
         .contentShape(.circle)
     }
     .buttonStyle(.plain)

@@ -36,6 +36,7 @@ passed   Shutterdrop / ShutterdropTests / DistanceMeterTests / everyKindOfMapIsI
 passed   Shutterdrop / ShutterdropTests / DistanceMeterTests / theScreenIsToldAFewTimesASecond()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / aFewBadPointsAreIgnored(bad:)
 passed   Shutterdrop / ShutterdropTests / DistanceTests / aMapThatCantBeReadIsNoDistance()
+passed   Shutterdrop / ShutterdropTests / DistanceTests / aPhotoGetsTheReadingFromJustBeforeIt(gap:)
 passed   Shutterdrop / ShutterdropTests / DistanceTests / aPhotoTakenWhenNothingWasMeasuredHasNoDistance()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / aPhotosNameEndsWithItsDistance()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / aReadingFromAnotherMomentIsNotThePhotos()
@@ -85,4 +86,4 @@ passed   Shutterdrop / ShutterdropTests / UprightJPEGTests / theDistanceIsInTheM
 passed   Shutterdrop / ShutterdropTests / UprightJPEGTests / thePixelsComeOutUpright(orientation:)
 passed   Shutterdrop / ShutterdropTests / UprightJPEGTests / wideColourBecomesSRGB()
 
-TOTAL 83 tests, 0 not passed
+TOTAL 84 tests, 0 not passed

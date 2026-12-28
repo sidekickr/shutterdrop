@@ -13,9 +13,11 @@ import Foundation
 nonisolated struct DistanceReadings {
   /// How long readings are kept, in seconds: longer than a photo takes to arrive.
   static let span: TimeInterval = 10
-  /// How far from the photo's moment a map may be and still speak for it: a few maps' worth,
-  /// for when one goes missing.
-  static let tolerance: TimeInterval = 0.1
+  /// How far from the photo's moment a map may be and still speak for it. No map comes with the
+  /// photo itself: on an iPhone 16 Pro the nearest was four or five frames before it, 0.13 to
+  /// 0.17 s at 30 a second, as if depth paused for the photo. This leaves room for the slower
+  /// frames of a dim room.
+  static let tolerance: TimeInterval = 0.5
 
   private var readings: [(time: TimeInterval, distance: Distance?)] = []
 
