@@ -86,6 +86,14 @@ import Testing
     #expect(state.distance == nil)
   }
 
+  /// The camera sends several a second, so one that nothing follows is out of date.
+  @Test func aDistanceThatNothingFollowsIsTakenAway() async throws {
+    let state = await activeState()
+    camera.onEvent?(.distance(Distance(meters: 0.2)))
+    #expect(state.distance != nil)
+    try await eventually("the distance is gone") { state.distance == nil }
+  }
+
   @Test func withNoFolderAPhotoStaysInTheAppsOwn() async throws {
     let state = await activeState()
     state.takePhoto()

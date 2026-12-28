@@ -29,7 +29,7 @@ nonisolated struct UprightJPEG {
   let metadata: [String: Any]
   let time: ShotTime
   /// To the middle of the picture, when it was measured.
-  var distance: Distance?
+  let distance: Distance?
 
   func data() throws -> Data {
     let upright = CIImage(cvPixelBuffer: pixels).oriented(orientation)

@@ -14,13 +14,15 @@ import UIKit
 /// returns, given its preview before it is first started, and then started, stopped and
 /// asked for photos only on `sessionQueue`, which also owns `capturesInFlight`. The capture
 /// angle is written on the main queue and read on `sessionQueue`, and is behind a lock.
-/// `onEvent` is main actor. The observers are written once, in the initializer. That is what
-/// `@unchecked Sendable` asserts: `AVCaptureSession` is not `Sendable`, and a closure sent to
-/// `sessionQueue` needs the class to be.
+/// `onEvent` is main actor. The observers and `measuresDistance` are written once, in the
+/// initializer. That is what `@unchecked Sendable` asserts: `AVCaptureSession` is not
+/// `Sendable`, and a closure sent to `sessionQueue` needs the class to be.
 nonisolated final class CameraSession: NSObject, @unchecked Sendable {
   @MainActor var onEvent: (@MainActor (CameraEvent) -> Void)?
 
   let device: AVCaptureDevice
+  /// Whether there is a scanner and the session lets its depth through.
+  private(set) var measuresDistance = false
 
   private let session = AVCaptureSession()
   private let photoOutput = AVCapturePhotoOutput()
@@ -112,9 +114,11 @@ nonisolated final class CameraSession: NSObject, @unchecked Sendable {
     if let size = Self.photoSize(from: sizes) {
       photoOutput.maxPhotoDimensions = size
     }
+    measuresDistance = meter?.output.connection(with: .depthData)?.isActive ?? false
+    let depth = device.activeDepthDataFormat.map { "\($0.formatDescription.dimensions.width)x\($0.formatDescription.dimensions.height)" }
     let offered = sizes.map { "\($0.width)x\($0.height)" }.joined(separator: " ")
     let chosen = photoOutput.maxPhotoDimensions
-    log.notice("[setup] sizes=\(offered, privacy: .public) chosen=\(chosen.width, privacy: .public)x\(chosen.height, privacy: .public) multitasking=\(multitasks, privacy: .public) distance=\(self.measuresDistance, privacy: .public)")
+    log.notice("[setup] sizes=\(offered, privacy: .public) chosen=\(chosen.width, privacy: .public)x\(chosen.height, privacy: .public) multitasking=\(multitasks, privacy: .public) distance=\(self.measuresDistance, privacy: .public) depth=\(depth ?? "none", privacy: .public)")
 
     observeSession()
   }
@@ -275,11 +279,6 @@ extension CameraSession: PhotoCamera {
   /// `setTorch(on:)` says so.
   @MainActor var hasTorch: Bool {
     device.hasTorch && device.isTorchModeSupported(.on)
-  }
-
-  /// Whether depth is really on its way: the camera's format has to offer it too.
-  var measuresDistance: Bool {
-    meter?.output.connection(with: .depthData) != nil
   }
 
   @MainActor func start() {

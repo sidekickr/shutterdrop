@@ -66,7 +66,7 @@ import Testing
     }
     #expect(readings.distance(at: 10.11) == Distance(meters: 0.2))
     #expect(readings.distance(at: 10.16) == Distance(meters: 0.3))
-    #expect(readings.distance(at: 9.9) == Distance(meters: 0.1))
+    #expect(readings.distance(at: 9.95) == Distance(meters: 0.1))
   }
 
   /// None is better than one from another moment.
@@ -74,8 +74,28 @@ import Testing
     var readings = DistanceReadings()
     #expect(readings.distance(at: 10) == nil)
     readings.add(Distance(meters: 0.1), at: 10)
-    #expect(readings.distance(at: 10.3) == nil)
-    #expect(readings.distance(at: 9.7) == nil)
+    #expect(readings.distance(at: 10.15) == nil)
+    #expect(readings.distance(at: 9.85) == nil)
+  }
+
+  /// A map with no distance speaks for its moment as much as any other.
+  @Test func aPhotoTakenWhenNothingWasMeasuredHasNoDistance() {
+    var readings = DistanceReadings()
+    readings.add(Distance(meters: 0.1), at: 10)
+    readings.add(nil, at: 10.03)
+    readings.add(Distance(meters: 0.2), at: 10.06)
+    #expect(readings.distance(at: 10.01) == Distance(meters: 0.1))
+    #expect(readings.distance(at: 10.031) == nil)
+    #expect(readings.distance(at: 10.05) == Distance(meters: 0.2))
+  }
+
+  /// Signed, so that the log tells a map before the photo from one after it.
+  @Test func theGapIsToTheNearestMap() throws {
+    var readings = DistanceReadings()
+    #expect(readings.gap(at: 10) == nil)
+    for time in [8.0, 10, 14] { readings.add(nil, at: time) }
+    #expect(try #require(readings.gap(at: 11)) == -1)
+    #expect(try #require(readings.gap(at: 13)) == 1)
   }
 
   @Test func readingsAreKeptForAWhile() {
@@ -103,7 +123,9 @@ import Testing
 
   @Test func theReadoutIsInInches() {
     let distance = Distance(meters: 0.2845)
-    #expect(DistanceReadout.words(for: distance, width: .abbreviated) == "11.2 in")
-    #expect(DistanceReadout.words(for: distance, width: .wide) == "11.2 inches")
+    let american = Locale(identifier: "en_US"), german = Locale(identifier: "de_DE")
+    #expect(DistanceReadout.words(for: distance, width: .abbreviated, locale: american) == "11.2 in")
+    #expect(DistanceReadout.words(for: distance, width: .wide, locale: american) == "11.2 inches")
+    #expect(DistanceReadout.words(for: distance, width: .wide, locale: german) == "11,2 Zoll")
   }
 }

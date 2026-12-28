@@ -22,9 +22,9 @@ several things below.
   whenever the camera can't be used or the folder picker is open, so they never go dead. In
   the short wait between two photos the app keeps them and ignores the press, which would
   otherwise change the volume.
-- **Distance.** How far away the middle of the picture is, in inches, beside the shutter: what
-  a photo taken now would be given. A dash when it can't be measured, and nothing at all on a
-  device without a LiDAR scanner.
+- **Distance.** How far away the middle of the picture is, in inches, beside the shutter. A
+  dash when it can't be measured, or when no reading has come for a second, and nothing at all
+  on a device without a LiDAR scanner.
 - **No camera access** has its own screen, with the way to Settings.
 
 On the iPhone the interface stays portrait. On the iPad it turns with the device, with the
@@ -57,17 +57,18 @@ will hold, with black bars where the shapes differ.
 The LiDAR camera streams depth whose middle is the picture's middle. Each depth map gives one
 reading, the median of a small square there, in metres.
 
-- **A photo gets the reading nearest its own timestamp**, within a quarter of a second. The
-  photo arrives some time after it was taken, when the camera may be pointing elsewhere, so
-  the latest reading would be the wrong one.
+- **A photo gets what the depth map nearest its own timestamp said**, within a tenth of a
+  second. The photo arrives some time after it was taken, when the camera may be pointing
+  elsewhere, so the latest map would be the wrong one.
 - **No reading, no distance.** The photo is taken and saved all the same, without one in its
   name or metadata. The stream's own filter is off, because it fills holes by interpolating,
-  and a square that is mostly holes gives no reading.
+  and a square that is mostly holes gives no reading. A photo taken at such a moment has no
+  distance, even when one was measured just before.
 - **In the file** it is Exif's `SubjectDistance`, in metres as the standard has it. In the
   name it is in inches, to a tenth.
 - *To check:* its accuracy against a tape measure at 7, 12 and 18 inches, since others report
-  LiDAR reading wrong up close; and that the depth and the photo share a clock, without which
-  no photo would get a distance.
+  LiDAR reading wrong up close; and that depth keeps coming while a photo is taken, on the
+  same clock as the photo. The log has the time between the two for every photo.
 
 ### Which way is up
 

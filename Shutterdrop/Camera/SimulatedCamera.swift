@@ -20,12 +20,20 @@ final class SimulatedCamera: PhotoCamera {
   private static let sensorSize = CGSize(width: 4032, height: 3024)
   private static let distance = Distance(meters: 0.3048)
   private var photoCount = 0
+  private var measuring: Task<Void, any Error>?
 
   func start() {
     onEvent?(.running)
-    onEvent?(.distance(Self.distance))
+    measuring?.cancel()
+    measuring = Task { [weak self] in
+      while true {
+        self?.onEvent?(.distance(Self.distance))
+        try await Task.sleep(for: .milliseconds(250))
+      }
+    }
   }
-  func stop() {}
+
+  func stop() { measuring?.cancel() }
   func setTorch(on: Bool) throws {}
 
   func capturePhoto(at time: ShotTime,

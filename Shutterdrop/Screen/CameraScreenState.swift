@@ -43,6 +43,7 @@ final class CameraScreenState {
   @ObservationIgnored private let kept: KeptPhotos
   @ObservationIgnored private let saver: PhotoSaver
   @ObservationIgnored private var isActive = false
+  @ObservationIgnored private var distanceExpiry: Task<Void, any Error>?
   @ObservationIgnored private let log = Logger(category: "save")
   @ObservationIgnored private let folderLog = Logger(category: "folders")
 
@@ -190,8 +191,16 @@ final class CameraScreenState {
     }
   }
 
-  /// Shows a distance, when it differs from the last by enough to be seen.
+  /// Shows a distance, when it differs from the last by enough to be seen, for as long as
+  /// others follow it: the camera sends several a second, and one left standing would be old.
   private func show(_ distance: Distance?) {
+    distanceExpiry?.cancel()
+    distanceExpiry = distance == nil ? nil : Task { [weak self] in
+      try await Task.sleep(for: .seconds(1))
+      // Another may have come between the sleep's end and now.
+      try Task.checkCancellation()
+      self?.show(nil)
+    }
     if self.distance?.fileNamePart != distance?.fileNamePart { self.distance = distance }
   }
 

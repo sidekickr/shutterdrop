@@ -2,6 +2,7 @@
 # Shutterdrop iPhone, iOS 27.3 (24C64), Xcode 27.3 Build version 27C47
 
 passed   Shutterdrop / ShutterdropTests / CameraScreenStateTests / aCameraThatFailedCanBeStartedAgain()
+passed   Shutterdrop / ShutterdropTests / CameraScreenStateTests / aDistanceThatNothingFollowsIsTakenAway()
 passed   Shutterdrop / ShutterdropTests / CameraScreenStateTests / aForgottenFoldersPhotosAreKept()
 passed   Shutterdrop / ShutterdropTests / CameraScreenStateTests / aLateSaveDoesNotHideAFailure()
 passed   Shutterdrop / ShutterdropTests / CameraScreenStateTests / aLostFolderIsToldAndPuttingItRightSavesThePhotos()
@@ -30,12 +31,17 @@ passed   Shutterdrop / ShutterdropTests / CameraSetupTests / aTwelveMegapixelPho
 passed   Shutterdrop / ShutterdropTests / CameraSetupTests / theCamerasOwnFormatIsPreferred()
 passed   Shutterdrop / ShutterdropTests / CameraSetupTests / theControlsStandBesideAWideWindow()
 passed   Shutterdrop / ShutterdropTests / CameraSetupTests / thePreviewFollowsTheInterface(orientation:angle:)
+passed   Shutterdrop / ShutterdropTests / DistanceMeterTests / aPhotoTakenWhenNothingWasMeasuredHasNoDistance()
+passed   Shutterdrop / ShutterdropTests / DistanceMeterTests / everyKindOfMapIsInMetres(type:)
+passed   Shutterdrop / ShutterdropTests / DistanceMeterTests / theScreenIsToldAFewTimesASecond()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / aFewBadPointsAreIgnored(bad:)
 passed   Shutterdrop / ShutterdropTests / DistanceTests / aMapThatCantBeReadIsNoDistance()
+passed   Shutterdrop / ShutterdropTests / DistanceTests / aPhotoTakenWhenNothingWasMeasuredHasNoDistance()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / aPhotosNameEndsWithItsDistance()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / aReadingFromAnotherMomentIsNotThePhotos()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / mostlyHolesIsNoDistance(hole:)
 passed   Shutterdrop / ShutterdropTests / DistanceTests / readingsAreKeptForAWhile()
+passed   Shutterdrop / ShutterdropTests / DistanceTests / theGapIsToTheNearestMap()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / theMiddleIsRead()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / thePhotoGetsTheReadingNearestToIt()
 passed   Shutterdrop / ShutterdropTests / DistanceTests / theReadoutIsInInches()
@@ -79,4 +85,4 @@ passed   Shutterdrop / ShutterdropTests / UprightJPEGTests / theDistanceIsInTheM
 passed   Shutterdrop / ShutterdropTests / UprightJPEGTests / thePixelsComeOutUpright(orientation:)
 passed   Shutterdrop / ShutterdropTests / UprightJPEGTests / wideColourBecomesSRGB()
 
-TOTAL 77 tests, 0 not passed
+TOTAL 83 tests, 0 not passed

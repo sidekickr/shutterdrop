@@ -27,8 +27,8 @@ nonisolated final class DistanceMeter: NSObject, @unchecked Sendable {
   private var lastReport = -TimeInterval.infinity
   private let log = Logger(category: "camera")
 
-  /// Starts listening. Four times a second `onReading` is told the distance a photo taken
-  /// then would be given, or nil when there is none, on a queue of the meter's own.
+  /// Starts listening. `onReading` is told the distance at most four times a second, or nil
+  /// when there is none, on a queue of the meter's own.
   func listen(onReading: @escaping @Sendable (Distance?) -> Void) {
     self.onReading = onReading
     output.isFilteringEnabled = false
@@ -38,11 +38,10 @@ nonisolated final class DistanceMeter: NSObject, @unchecked Sendable {
   /// The distance when a photo was taken, by the photo's timestamp.
   func distance(at time: CMTime) -> Distance? {
     guard time.isNumeric else { return nil }
-    let (distance, latest) = readings.withLock { ($0.distance(at: time.seconds), $0.latestTime) }
-    if distance == nil {
-      let gap = latest.map { String(format: "%.2f s", time.seconds - $0) } ?? "never"
-      log.notice("[distance] none for the photo, last measured before it: \(gap, privacy: .public)")
-    }
+    let (distance, gap) = readings.withLock { ($0.distance(at: time.seconds), $0.gap(at: time.seconds)) }
+    // A gap of more than moments would mean that the two are timed by different clocks.
+    let nearest = gap.map { String(format: "%+.3f s", $0) } ?? "no map"
+    log.notice("[distance] photo=\(distance?.fileNamePart ?? "none", privacy: .public) nearest map=\(nearest, privacy: .public)")
     return distance
   }
 }
@@ -54,12 +53,9 @@ extension DistanceMeter: AVCaptureDepthDataOutputDelegate {
       ? depthData : depthData.converting(toDepthDataType: kCVPixelFormatType_DepthFloat32)
     let distance = Distance(middleOf: depth.depthDataMap)
     let time = timestamp.seconds
-    let current = readings.withLock { readings in
-      if let distance { readings.add(distance, at: time) }
-      return readings.distance(at: time)
-    }
+    readings.withLock { $0.add(distance, at: time) }
     guard time - lastReport >= 0.25 else { return }
     lastReport = time
-    onReading?(current)
+    onReading?(distance)
   }
 }
