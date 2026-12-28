@@ -1,0 +1,33 @@
+# macOS
+.DS_Store
+
+# Xcode: personal state and build products
+xcuserdata/
+build/
+DerivedData/
+*.xcresult
+*.hmap
+*.ipa
+*.dSYM
+*.dSYM.zip
+
+# Swift Package Manager
+.build/
+.swiftpm/
+
+# Signing: keys, certificates and provisioning profiles are never committed
+*.p8
+*.p12
+*.cer
+*.certSigningRequest
+*.mobileprovision
+*.provisionprofile
+
+# Secrets
+.env
+.env.*
+
+# Claude Code: settings.local.json is machine-specific and worktrees/ holds
+# temporary checkouts
+.claude/settings.local.json
+.claude/worktrees/

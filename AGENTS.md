@@ -1,0 +1,62 @@
+# AGENTS.md
+
+Guidance for AI coding agents working in this repository. `CLAUDE.md` imports this file.
+
+Shutterdrop is one small iOS and iPadOS app. [`docs/design.md`](docs/design.md) says what it
+does, how it is built and why; read it first, and correct it in the PR that changes what it
+describes.
+
+## How work runs
+
+- **The design is approved before code.** A new or restructured type, or a change in what
+  the app does, is shown to the owner first and waits for a yes.
+- **Work goes through a branch and a PR, and the owner merges.** An agent never merges and
+  never pushes to `main` without being asked.
+- **A PR says what to check by hand**: only what its diff could break, and why, on an iPhone
+  and an iPad.
+- **Commits add files by name**, and a PR leaves no compiler warnings.
+
+## This repository is public
+
+- Never commit signing keys, certificates, provisioning profiles, `.env` files or personal
+  Xcode state. `.gitignore` covers them; don't force one in. The bundle ID and the team ID
+  are identifiers, not secrets, and are committed.
+- Commits here use the owner's GitHub no-reply address, set in this clone's git config. Set
+  it again in a new clone.
+- Test images are made in code. A real photo is not added without asking.
+
+## Logging
+
+The app logs through `os.Logger`, never `print`: a `print` does not reach Console.app on a
+device, and device checks are read there with no debugger attached.
+
+- **Subsystem** is the bundle ID, supplied by the app's own `Logger(category:)`.
+- **Category** is the feature: `camera`, `capture`, `save`, `folders`.
+- **Level:** `.error` for failures, `.notice` for the one-per-change lines a device check
+  reads, `.debug` for chatter. A line that could repeat every frame is logged only when it
+  changes.
+- Values are `privacy: .public`, except folder names and paths, which are the user's and
+  stay private.
+
+## Code
+
+- **Each significant type has its own file**, indented by two spaces.
+- **Comments stand on their own.** A comment says what and why in the code's terms, and
+  cites no PR, plan or conversation.
+- **Tests are Swift Testing**, in `ShutterdropTests`.
+- **App reference types are `@MainActor final`** unless something needs otherwise.
+- **`@Observable` state is written only on change.** An equal assignment is skipped, but a
+  value changed in place notifies every time: change a copy and assign it back.
+- **A view controller or UIKit view gets its state at init**, not through an implicitly
+  unwrapped property set later.
+- **One view's own rule is a `nonisolated static` function on that view**, so a test calls it
+  directly. A caseless enum is only for unrelated pure functions with several callers.
+- **Two copies stay; a third folds them** into one shared piece, unless the two must agree,
+  which share one value from the start.
+- **Colours live in the asset catalog**, used through Xcode's generated symbols, never as
+  literals. White or black at an opacity may be written in code.
+- **One copy of a layout.** `ViewThatFits` lays out every alternative and VoiceOver finds
+  them all, so measure (`onGeometryChange`) and draw one.
+- **User-facing words are whole phrases**, through `String(localized:comment:)`, never joined
+  from fragments. A count's plural is the system's (`^[\(n) photo](inflect: true)`), never a
+  test on the count in code.
