@@ -8,4 +8,4 @@ To try it:
 
 Without a chosen folder, photos are saved in the app's own folder: On My iPhone (or iPad) > Shutterdrop.
 
-The distance beside the shutter appears only on devices with a LiDAR Scanner. A dash means the distance can't be measured at that moment. On other devices nothing is shown there and photos are saved without a distance.
+The distance beside the shutter appears only on iPhone and iPad models with a LiDAR Scanner. A dash means the distance can't be measured at that moment. On other devices nothing is shown there and photos are saved without a distance.

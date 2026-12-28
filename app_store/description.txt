@@ -7,7 +7,7 @@ NAMED AUTOMATICALLY
 Each photo is named by the moment you pressed the shutter, down to the millisecond, so your files sort by when you took them. A photo never replaces one that is already there.
 
 KNOW THE DISTANCE
-On recent iPhone Pro and iPad Pro models with a LiDAR Scanner, Shutterdrop shows how far away the middle of the picture is, in inches. When the distance can be measured, it goes into the photo's name and metadata.
+On iPhone and iPad models with a LiDAR Scanner, Shutterdrop shows how far away the middle of the picture is, in inches. When the distance can be measured, it goes into the photo's name and metadata.
 
 READY FOR YOUR OTHER TOOLS
 - JPEG files, up to 12 megapixels, that open almost anywhere
