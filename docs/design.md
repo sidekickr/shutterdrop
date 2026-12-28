@@ -70,8 +70,9 @@ reading, the median of a small square there, in metres.
 - **In the file** it is Exif's `SubjectDistance`, in metres as the standard has it. In the
   name it is in inches, to a tenth.
 - **Accuracy:** a reading of 6.3 inches agreed with the size of a playing card in the same
-  photo, which gives 6.0 to 6.3. *To check:* a tape measure at 7, 12 and 18 inches; and how far the map is from the photo in dim light and on an
-  iPad. The log has the time between the two for every photo.
+  photo, which gives 6.0 to 6.3. *To check:* a tape measure at 7, 12 and 18 inches; and how
+  far the map is from the photo in dim light and on an iPad. The log has the time between the
+  two for every photo.
 
 ### Which way is up
 
