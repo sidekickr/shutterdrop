@@ -1,7 +1,7 @@
-Shutterdrop is a camera that saves every photo straight to a folder you choose in Files. There is no photo library to sort through, nothing to export and nothing to rename.
+Shutterdrop is a camera that saves every photo straight to a folder you choose in Files, instead of your photo library.
 
 STRAIGHT TO YOUR FOLDER
-Pick a folder once, in iCloud Drive or on your device, and every photo goes there. With a folder in iCloud Drive, your photos also sync to a Mac that uses the same iCloud Drive. Keep a folder for each project and switch between them from the camera.
+Choose a folder in iCloud Drive or on your device, and your photos are saved there until you choose another. With a folder in iCloud Drive, they also sync to a Mac that uses the same iCloud Drive. Keep a folder for each project and switch between them from the camera.
 
 NAMED AUTOMATICALLY
 Each photo is named by the moment you pressed the shutter, down to the millisecond, so your files sort by when you took them. A photo never replaces one that is already there.

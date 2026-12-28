@@ -1,1 +1,1 @@
-Pick a folder once and every photo goes straight there, named by the moment it was taken. No photo library to sort through, no exporting, nothing to rename.
+Take a photo and it's already in your project's folder, named by the moment you took it. No photo library to sort through, nothing to export, nothing to rename.
