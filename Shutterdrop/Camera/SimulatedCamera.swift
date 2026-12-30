@@ -12,6 +12,9 @@ import UIKit
 /// Its pictures come out of a sensor on its side, as a real camera's do, and go through the
 /// same encoder. A photo that comes out with its arrow pointing up was turned as it should
 /// have been.
+///
+/// Launched with `-simulatedPicture <path>`, it shows that picture in place of the card, for
+/// screenshots. The picture is upright and three wide to four high, as a photo is.
 final class SimulatedCamera: PhotoCamera {
   var onEvent: (@MainActor (CameraEvent) -> Void)?
   let hasTorch = true
@@ -19,6 +22,8 @@ final class SimulatedCamera: PhotoCamera {
 
   private static let sensorSize = CGSize(width: 4032, height: 3024)
   private static let distance = Distance(meters: 0.3048)
+  private static let picture = UserDefaults.standard.string(forKey: "simulatedPicture")
+    .flatMap(UIImage.init(contentsOfFile:))
   private var photoCount = 0
   private var measuring: Task<Void, any Error>?
 
@@ -50,7 +55,7 @@ final class SimulatedCamera: PhotoCamera {
   }
 
   func makePreview() -> UIView {
-    let view = UIImageView(image: Self.testCard(size: CGSize(width: 768, height: 1024), number: nil))
+    let view = UIImageView(image: Self.picture ?? Self.testCard(size: CGSize(width: 768, height: 1024), number: nil))
     view.contentMode = .scaleAspectFit
     return view
   }
@@ -74,11 +79,11 @@ final class SimulatedCamera: PhotoCamera {
     }
   }
 
-  /// The upright card as a sensor on its side sees it: turned a quarter anticlockwise, so
+  /// The upright picture as a sensor on its side sees it: turned a quarter anticlockwise, so
   /// that a quarter clockwise puts it right.
   private static func sensorPixels(number: Int) -> CVPixelBuffer? {
     let upright = CGSize(width: sensorSize.height, height: sensorSize.width)
-    guard let card = testCard(size: upright, number: number).cgImage else { return nil }
+    guard let picture = (picture ?? testCard(size: upright, number: number)).cgImage else { return nil }
     var pixels: CVPixelBuffer?
     CVPixelBufferCreate(nil, Int(sensorSize.width), Int(sensorSize.height),
                         kCVPixelFormatType_32BGRA,
@@ -95,7 +100,7 @@ final class SimulatedCamera: PhotoCamera {
     // The context's y axis points up, where a positive angle is anticlockwise.
     context.translateBy(x: sensorSize.width, y: 0)
     context.rotate(by: .pi / 2)
-    context.draw(card, in: CGRect(origin: .zero, size: upright))
+    context.draw(picture, in: CGRect(origin: .zero, size: upright))
     return pixels
   }
 }

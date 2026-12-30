@@ -1,0 +1,7 @@
+Initial release of Shutterdrop!
+
+- Save photos straight to a folder in Files, in iCloud Drive or on your device
+- Keep several folders and switch between them from the camera
+- Every photo is named by the moment it was taken
+- See the distance to the middle of the picture, and save it with the photo, on iPhone and iPad models with a LiDAR Scanner
+- Take photos with the volume buttons, or Camera Control on iPhones that have it

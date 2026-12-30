@@ -1,0 +1,1 @@
+Take a photo and it's already in your project's folder, named by the moment you took it. No photo library to sort through, nothing to export, nothing to rename.

@@ -1,0 +1,11 @@
+Shutterdrop is a camera that saves photos to a folder the user picks in Files. There is no account and no sign-in, and the app makes no network requests of its own.
+
+To try it:
+1. Open the app and allow the camera.
+2. Tap the folder name below the preview, or beside it on an iPad held in landscape, then "Add a folder…", and pick or create a folder.
+3. Tap the shutter, or press a volume button. The line under the folder name says where the photo was saved.
+4. Open Files to see the photo in that folder.
+
+Without a chosen folder, photos are saved in the app's own folder: On My iPhone (or iPad) > Shutterdrop.
+
+The distance beside the shutter appears only on iPhone and iPad models with a LiDAR Scanner. A dash means the distance can't be measured at that moment. On other devices nothing is shown there and photos are saved without a distance.

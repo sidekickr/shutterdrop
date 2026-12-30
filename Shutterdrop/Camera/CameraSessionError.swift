@@ -32,8 +32,8 @@ extension CameraSessionError: LocalizedError {
       String(localized: "The camera could not be set up for photos.",
              comment: "Shown in place of the camera")
     case .torchUnavailable:
-      String(localized: "The torch is not available. The device may be too warm.",
-             comment: "Shown when the torch could not be turned on")
+      String(localized: "The flashlight is not available. The device may be too warm.",
+             comment: "Shown when the flashlight could not be turned on")
     case .notRunning:
       String(localized: "The camera is not running.",
              comment: "Why a photo was not taken")

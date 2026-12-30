@@ -13,7 +13,8 @@ several things below.
 ## The screen
 
 - **Folder name.** Tapping it lists the remembered folders, to switch between them or add
-  one. Two folders with the same name are told apart by their parent's.
+  one. Two folders with the same name are told apart by their parent's. The menu ends with
+  the privacy policy, which the App Store wants linked in the app.
 - **Status line.** The last save, or what went wrong, with a button when there is something
   to do about it. What has just gone wrong is told until the next thing is tried; photos
   still waiting for their folder are told of for as long as they wait.
@@ -38,7 +39,7 @@ will hold, with black bars where the shapes differ.
 - **The 1x wide camera**, with the `.photo` preset. Where there is a LiDAR scanner it is
   opened as the LiDAR camera, which is the same lens with depth beside it.
 - **12 megapixels**, 4032×3024, whatever larger size is offered: enough for the tools that
-  read the photos. It is set on the output before the session starts and again on each
+  read the photos. A camera that has less, as in some older iPads, gives its largest. It is set on the output before the session starts and again on each
   capture's settings, where the default is the smallest. The LiDAR camera of the iPhone
   offers 24 and 48 megapixels as well, and that of the iPad only this.
 - **Quality before speed**, on the output and on each capture.
@@ -150,6 +151,7 @@ One Xcode project, no packages. Swift 6 language mode, iOS 26.0, iPhone and iPad
 | `App` | `ShutterdropApp` | The app, and a plain window in its place under a test run |
 | | `BackgroundTime` | Time to finish a photo when the app leaves the screen |
 | | `Logger+Shutterdrop` | The app's log channels |
+| | `PrivacyInfo.xcprivacy` | What the app tells the App Store: it collects nothing, and why it uses `UserDefaults` |
 | `Camera` | `PhotoCamera` | What the screen needs of a camera, so tests and the simulator can stand in |
 | | `CameraSession` | The device's: setup, start and stop, interruptions, torch, capture |
 | | `CameraEvent`, `CameraSessionError`, `CameraAccess` | What happens to it, why it fails, and the user's permission |
@@ -160,7 +162,7 @@ One Xcode project, no packages. Swift 6 language mode, iOS 26.0, iPhone and iPad
 | | `DistanceMeter` | The depth stream: a reading from each map |
 | | `Distance`, `DistanceReadings` | One reading, and which of the latest belongs to a photo |
 | | `UprightJPEG` | Turning, colour and encoding |
-| | `SimulatedCamera` | A test card in place of a camera, on the simulator only |
+| | `SimulatedCamera` | A test card, or a picture given at launch, in place of a camera, on the simulator only |
 | `Saving` | `SaveFolder` | One remembered folder: its bookmark and its names |
 | | `FolderStore` | The remembered folders, and which is chosen |
 | | `KeptPhotos` | The app's own folder: writing there, and what is waiting |

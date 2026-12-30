@@ -112,7 +112,7 @@ struct CameraScreen: View {
       }
       .buttonStyle(.plain)
       .disabled(state.camera != .running)
-      .accessibilityLabel(Text("Torch", comment: "A button that turns the torch on and off"))
+      .accessibilityLabel(Text("Flashlight", comment: "A button that turns the flashlight on and off"))
       .accessibilityAddTraits(state.isTorchOn ? .isSelected : [])
     }
   }
